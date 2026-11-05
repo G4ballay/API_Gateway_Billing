@@ -1,39 +1,34 @@
-import express from 'express';
+import http from 'http';
 import mongoose from 'mongoose';
-import cors from 'cors';
 import dotenv from 'dotenv';
-import authRoutes from './routes/authRoutes.js';
+import app from './app.js';
 
 dotenv.config();
 
-const app = express();
-const PORT = process.env.PORT || 4000;
+const PORT = Number(process.env.PORT) || 4000;
+const HOST = process.env.HOST || '0.0.0.0';
 
-// Middlewares globales
-app.use(
-  cors({
-    origin: process.env.FRONTEND_URL || 'http://localhost:5173',
-    credentials: true,
-  })
-);
-app.use(express.json());
-
-// Ruta de comprobación (Health check)
-app.get('/health', (_req, res) => {
-  res.json({ status: 'ok', timestamp: new Date().toISOString() });
-});
-
-app.use('/api/auth', authRoutes);
+const server = http.createServer(app);
 
 // Conexión a MongoDB e inicio del servidor
 mongoose
-  .connect(process.env.MONGO_URI || '')
-  .then(() => {
-    console.log('⚡ Conectado exitosamente a MongoDB');
-    app.listen(PORT, () => {
-      console.log(`🚀 Servidor corriendo en http://localhost:${PORT}`);
+  .connect(process.env.MONGO_URI || '', {
+    serverSelectionTimeoutMS: 5000, // Hace que falle rápido (5s) si Docker está caído
+  })
+  .then(async () => {
+    // 📌 FORZAR PING REAL A MONGODB
+    if (!mongoose.connection.db) {
+      throw new Error('La instancia de la base de datos no está disponible');
+    }
+    
+    await mongoose.connection.db.admin().ping();
+    console.log('⚡ Conexión verificada exitosamente con MongoDB');
+
+    server.listen(PORT, HOST, () => {
+      console.log(`🚀 Servidor corriendo en http://${HOST}:${PORT}`);
     });
   })
   .catch((err) => {
-    console.error('❌ Error al conectar a MongoDB:', err);
+    console.error('❌ Error crítico: No se pudo conectar a MongoDB.', err.message);
+    process.exit(1); // Detiene la ejecución del proceso Node si la DB está caída
   });
