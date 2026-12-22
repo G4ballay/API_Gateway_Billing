@@ -13,12 +13,8 @@ export const DashboardPage: React.FC = () => {
 
   const loadDashboardData = async () => {
     try {
-      const [profileData, keysData] = await Promise.all([
-        fetchWithAuth('/users/me'),
-        fetchWithAuth('/keys')
-      ]);
-      setProfile(profileData);
-      setKeys(keysData);
+      setProfile(await fetchWithAuth('/users/me'));
+      setKeys(await fetchWithAuth('/keys'));
     } catch (err: any) {
       setError(err.message || 'Error al cargar los datos');
     }
@@ -79,7 +75,7 @@ export const DashboardPage: React.FC = () => {
         )}
 
         <CreditStats
-          credits={profile?.credits ?? 0}
+          credits={profile?.creditsBalance ?? 0}
           activeKeysCount={keys.filter((k) => k.status === 'active').length}
         />
 

@@ -10,7 +10,7 @@ export interface ApiKey {
 export interface UserProfile {
   _id: string;
   email: string;
-  credits: number;
+  creditsBalance: number;
 }
 
 export interface CreateKeyResponse {
