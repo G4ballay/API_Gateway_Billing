@@ -1,0 +1,50 @@
+import { Schema, model, Document, Types } from 'mongoose';
+
+export interface IApiKey extends Document {
+  userId: Types.ObjectId;
+  name: string;
+  keyPrefix: string;
+  keyHash: string;
+  status: 'active' | 'revoked';
+  rateLimitPerMin: number;
+  createdAt: Date;
+}
+
+const ApiKeySchema = new Schema<IApiKey>(
+  {
+    userId: {
+      type: Schema.Types.ObjectId,
+      ref: 'User',
+      required: true,
+      index: true, // el panel lista por usuario
+    },
+    name: {
+      type: String,
+      required: true,
+      trim: true,
+      maxlength: 60,
+    },
+    keyPrefix: {
+      type: String,
+      required: true,
+    },
+    keyHash: {
+      type: String,
+      required: true,
+      unique: true, // el gateway va a buscar por este campo
+      select: false, // no sale en las consultas salvo que lo pidas
+    },
+    status: {
+      type: String,
+      enum: ['active', 'revoked'],
+      default: 'active',
+    },
+    rateLimitPerMin: {
+      type: Number,
+      default: 60,
+    },
+  },
+  { timestamps: true }
+);
+
+export const ApiKeyModel = model<IApiKey>('ApiKey', ApiKeySchema);
