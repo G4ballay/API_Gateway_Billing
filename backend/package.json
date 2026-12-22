@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
-    "start": "node dist/server.ts"
+    "start": "node dist/server.ts",
+    "seed": "tsx src/scripts/seedServices.ts"
   },
   "keywords": [],
   "author": "",
