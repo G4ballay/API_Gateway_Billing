@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+import { ServiceModel } from '../models/Service.js';
 import { isValidObjectId } from 'mongoose';
 import { ApiKeyModel } from '../models/ApiKey.js';
 import { generateApiKey } from '../utils/apiKey.js';
@@ -11,11 +12,20 @@ export const createKey = async (req: Request, res: Response): Promise<void> => {
     return;
   }
 
+  const serviceSlug = typeof req.body?.serviceSlug === 'string' ? req.body.serviceSlug : '';
+  const service = await ServiceModel.findOne({ slug: serviceSlug, enabled: true });
+
+  if (!service) {
+    res.status(400).json({ error: 'Elegí un servicio válido' });
+    return;
+  }
+
   const { apiKey, keyPrefix, keyHash } = generateApiKey();
 
   const key = await ApiKeyModel.create({
     userId: res.locals.userId, // sale del token, nunca del body
     name,
+    serviceSlug: service.slug,
     keyPrefix,
     keyHash,
   });
@@ -26,6 +36,7 @@ export const createKey = async (req: Request, res: Response): Promise<void> => {
     keyInfo: {
       _id: key._id,
       name: key.name,
+      serviceSlug: key.serviceSlug,
       keyPrefix: key.keyPrefix,
       status: key.status,
       rateLimitPerMin: key.rateLimitPerMin,
@@ -37,7 +48,7 @@ export const createKey = async (req: Request, res: Response): Promise<void> => {
 
 export const listKeys = async (_req: Request, res: Response): Promise<void> => {
   const keys = await ApiKeyModel.find({ userId: res.locals.userId })
-    .select('name keyPrefix status rateLimitPerMin createdAt')
+    .select('name serviceSlug keyPrefix status rateLimitPerMin createdAt')
     .sort({ createdAt: -1 });
 
   res.json(keys);

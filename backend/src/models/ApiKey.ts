@@ -3,6 +3,7 @@ import { Schema, model, Document, Types } from 'mongoose';
 export interface IApiKey extends Document {
   userId: Types.ObjectId;
   name: string;
+  serviceSlug: string;
   keyPrefix: string;
   keyHash: string;
   status: 'active' | 'revoked';
@@ -23,6 +24,10 @@ const ApiKeySchema = new Schema<IApiKey>(
       required: true,
       trim: true,
       maxlength: 60,
+    },
+    serviceSlug: {
+      type: String,
+      required: true, // cada clave sirve para un solo servicio
     },
     keyPrefix: {
       type: String,
