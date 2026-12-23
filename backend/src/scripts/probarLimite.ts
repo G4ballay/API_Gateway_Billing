@@ -10,15 +10,21 @@ const pedir = async (_: unknown, i: number): Promise<number> => {
   return res.status;
 };
 
-const probar = async (): Promise<void> => {
-  // Los 70 salen a la vez, para probar también la concurrencia
-  const estados = await Promise.all(Array.from({ length: 70 }, pedir));
+// Manda varios pedidos a la vez y cuenta las respuestas
+const rafaga = async (cantidad: number): Promise<Record<number, number>> => {
+  const estados = await Promise.all(Array.from({ length: cantidad }, pedir));
 
   const total: Record<number, number> = {};
   for (const estado of estados) {
     total[estado] = (total[estado] ?? 0) + 1;
   }
-  console.log(total);
+  return total;
+};
+
+const probar = async (): Promise<void> => {
+  console.log('Balde lleno:', await rafaga(40));
+  await new Promise((resolve) => setTimeout(resolve, 3000));
+  console.log('3 segundos después:', await rafaga(40));
 };
 
 probar();

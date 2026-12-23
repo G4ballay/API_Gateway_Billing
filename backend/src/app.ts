@@ -1,10 +1,14 @@
 import cors from "cors";
+import { globalIpLimit } from "./middlewares/ipLimit.js";
 import 'dotenv/config';
 import express from "express";
 import router from "./routes/index.js";
 import gatewayRoutes from "./routes/api/gatewayRoutes.js";
 
 const app = express();
+
+// Cuántos proxies propios hay delante. 0 = los clientes se conectan directo
+app.set('trust proxy', Number(process.env.TRUST_PROXY_HOPS) || 0);
 
 // Middlewares globales
 app.use(
@@ -14,7 +18,9 @@ app.use(
   })
 ); 
 
-app.use("/gateway", gatewayRoutes); // antes de express.json()
+app.use(globalIpLimit);
+
+app.use("/gateway", gatewayRoutes);
 
 app.use(express.json());
 
