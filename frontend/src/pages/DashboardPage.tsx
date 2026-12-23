@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import type { ApiKey, UserProfile, CreateKeyResponse } from '../types';
+import type { ApiKey, UserProfile, CreateKeyResponse, Service } from '../types';
 import { fetchWithAuth } from '../services/api';
 import { CreditStats } from '../components/CreditStats';
 import { ApiKeyTable } from '../components/ApiKeyTable';
@@ -8,6 +8,7 @@ import { CreateKeyModal } from '../components/CreateKeyModal';
 export const DashboardPage: React.FC = () => {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [keys, setKeys] = useState<ApiKey[]>([]);
+  const [services, setServices] = useState<Service[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -15,6 +16,7 @@ export const DashboardPage: React.FC = () => {
     try {
       setProfile(await fetchWithAuth('/users/me'));
       setKeys(await fetchWithAuth('/keys'));
+      setServices(await fetchWithAuth('/services'));
     } catch (err: any) {
       setError(err.message || 'Error al cargar los datos');
     }
@@ -24,11 +26,11 @@ export const DashboardPage: React.FC = () => {
     loadDashboardData();
   }, []);
 
-  const handleCreateKey = async (name: string): Promise<string | null> => {
+  const handleCreateKey = async (name: string, serviceSlug: string): Promise<string | null> => {
     try {
       const res: CreateKeyResponse = await fetchWithAuth('/keys', {
         method: 'POST',
-        body: JSON.stringify({ name }),
+        body: JSON.stringify({ name, serviceSlug }),
       });
 
       setKeys((prev) => [res.keyInfo, ...prev]);
@@ -88,6 +90,7 @@ export const DashboardPage: React.FC = () => {
           isOpen={isModalOpen}
           onClose={() => setIsModalOpen(false)}
           onCreate={handleCreateKey}
+          services={services}
         />
       </div>
     </div>

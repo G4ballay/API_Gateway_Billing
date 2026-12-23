@@ -14,6 +14,7 @@ export const ApiKeyTable: React.FC<ApiKeyTableProps> = ({ keys, onRevoke }) => {
           <thead className="bg-slate-950/50 text-xs text-slate-400 uppercase tracking-wider border-b border-slate-800">
             <tr>
               <th className="px-6 py-4">Nombre</th>
+              <th className="px-6 py-4">Servicio</th>
               <th className="px-6 py-4">Prefijo</th>
               <th className="px-6 py-4">Límite</th>
               <th className="px-6 py-4">Estado</th>
@@ -24,7 +25,7 @@ export const ApiKeyTable: React.FC<ApiKeyTableProps> = ({ keys, onRevoke }) => {
           <tbody className="divide-y divide-slate-800/60">
             {keys.length === 0 ? (
               <tr>
-                <td colSpan={6} className="px-6 py-8 text-center text-slate-500">
+                <td colSpan={7} className="px-6 py-8 text-center text-slate-500">
                   No tienes API Keys generadas. Crea una para comenzar a usar el Gateway.
                 </td>
               </tr>
@@ -32,6 +33,7 @@ export const ApiKeyTable: React.FC<ApiKeyTableProps> = ({ keys, onRevoke }) => {
               keys.map((key) => (
                 <tr key={key._id} className="hover:bg-slate-800/30 transition-colors">
                   <td className="px-6 py-4 font-medium text-white">{key.name}</td>
+                  <td className="px-6 py-4 text-xs text-slate-400">{key.serviceSlug ?? 'Sin servicio'}</td>
                   <td className="px-6 py-4 font-mono text-xs text-slate-400">{key.keyPrefix}...</td>
                   <td className="px-6 py-4 text-xs text-slate-400">{key.rateLimitPerMin} req/min</td>
                   <td className="px-6 py-4">

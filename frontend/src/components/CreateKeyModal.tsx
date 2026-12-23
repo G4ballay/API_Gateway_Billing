@@ -1,14 +1,17 @@
 import React, { useState } from 'react';
+import type { Service } from '../types';
 
 interface CreateKeyModalProps {
   isOpen: boolean;
+  services: Service[];
   onClose: () => void;
-  onCreate: (name: string) => Promise<string | null>;
+  onCreate: (name: string, serviceSlug: string) => Promise<string | null>;
 }
 
-export const CreateKeyModal: React.FC<CreateKeyModalProps> = ({ isOpen, onClose, onCreate }) => {
+export const CreateKeyModal: React.FC<CreateKeyModalProps> = ({ isOpen, services, onClose, onCreate }) => {
   const [name, setName] = useState('');
   const [generatedKey, setGeneratedKey] = useState<string | null>(null);
+  const [serviceSlug, setServiceSlug] = useState('');
   const [loading, setLoading] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -19,7 +22,7 @@ export const CreateKeyModal: React.FC<CreateKeyModalProps> = ({ isOpen, onClose,
     if (!name.trim()) return;
 
     setLoading(true);
-    const rawKey = await onCreate(name);
+    const rawKey = await onCreate(name, serviceSlug);
     setLoading(false);
 
     if (rawKey) {
@@ -39,6 +42,7 @@ export const CreateKeyModal: React.FC<CreateKeyModalProps> = ({ isOpen, onClose,
     setName('');
     setGeneratedKey(null);
     onClose();
+    setServiceSlug('');
   };
 
   return (
@@ -63,6 +67,25 @@ export const CreateKeyModal: React.FC<CreateKeyModalProps> = ({ isOpen, onClose,
                 className="w-full px-4 py-2.5 bg-slate-950 border border-slate-800 rounded-lg text-white placeholder-slate-600 focus:outline-none focus:border-red-500 text-sm"
                 required
               />
+            </div>
+
+            <div className="mb-6">
+              <label className="block text-xs font-medium text-slate-300 uppercase tracking-wider mb-2">
+                Servicio
+              </label>
+              <select
+                value={serviceSlug}
+                onChange={(e) => setServiceSlug(e.target.value)}
+                className="w-full px-4 py-2.5 bg-slate-950 border border-slate-800 rounded-lg text-white focus:outline-none focus:border-red-500 text-sm"
+                required
+              >
+                <option value="">Elegí un servicio</option>
+                {services.map((service) => (
+                  <option key={service.slug} value={service.slug}>
+                    {service.name} ({service.costPerCall} créditos por uso)
+                  </option>
+                ))}
+              </select>
             </div>
 
             <div className="flex justify-end gap-3">

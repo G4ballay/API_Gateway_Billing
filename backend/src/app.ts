@@ -2,6 +2,7 @@ import cors from "cors";
 import 'dotenv/config';
 import express from "express";
 import router from "./routes/index.js";
+import gatewayRoutes from "./routes/api/gatewayRoutes.js";
 
 const app = express();
 
@@ -12,6 +13,9 @@ app.use(
     credentials: true,
   })
 ); 
+
+app.use("/gateway", gatewayRoutes); // antes de express.json()
+
 app.use(express.json());
 
 app.use(router);
