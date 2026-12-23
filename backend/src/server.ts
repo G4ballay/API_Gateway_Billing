@@ -2,6 +2,7 @@ import http from 'http';
 import mongoose from 'mongoose';
 import dotenv from 'dotenv';
 import app from './app.js';
+import { redis } from './config/redis.js';
 
 dotenv.config();
 
@@ -9,6 +10,8 @@ const PORT = Number(process.env.PORT) || 4000;
 const HOST = process.env.HOST || '0.0.0.0';
 
 const server = http.createServer(app);
+// Sin await: si Redis está caído, el servidor arranca igual y sigue reintentando
+redis.connect().catch(() => {});
 
 // Conexión a MongoDB e inicio del servidor
 mongoose

@@ -1,4 +1,5 @@
 import { Schema, model, Document, Types } from 'mongoose';
+import process from 'process';
 
 export interface IApiKey extends Document {
   userId: Types.ObjectId;
@@ -46,7 +47,7 @@ const ApiKeySchema = new Schema<IApiKey>(
     },
     rateLimitPerMin: {
       type: Number,
-      default: 60,
+      default: process.env.RATE_LIMIT_PER_MIN ? Number(process.env.RATE_LIMIT_PER_MIN) : 60,
     },
   },
   { timestamps: true }
