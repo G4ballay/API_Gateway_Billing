@@ -1,0 +1,29 @@
+import { Schema, model, Document, Types } from 'mongoose';
+
+export interface IPayment extends Document {
+  userId: Types.ObjectId;
+  packId: string;
+  credits: number;
+  amount: number;
+  status: 'pending' | 'approved' | 'rejected';
+  orderId?: string;
+  createdAt: Date;
+}
+
+const PaymentSchema = new Schema<IPayment>(
+  {
+    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    packId: { type: String, required: true },
+    credits: { type: Number, required: true }, // copiados del pack al momento de comprar
+    amount: { type: Number, required: true }, // en centavos
+    status: {
+      type: String,
+      enum: ['pending', 'approved', 'rejected'],
+      default: 'pending',
+    },
+    orderId: { type: String, index: true }, // el id de la order en Mercado Pago
+  },
+  { timestamps: true }
+);
+
+export const PaymentModel = model<IPayment>('Payment', PaymentSchema);
