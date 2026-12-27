@@ -12,6 +12,9 @@ export const WEBHOOK_SECRET = required('MP_WEBHOOK_SECRET');
 // Dirección pública del backend: la que da el túnel
 export const PUBLIC_URL = required('PUBLIC_URL');
 
+// Cuánto tiempo tiene la persona para pagar
+export const PAYMENT_TTL_MINUTES = Number(process.env.PAYMENT_TTL_MINUTES) || 30;
+
 export const orders = new Order(
   new MercadoPagoConfig({
     accessToken: required('MP_ACCESS_TOKEN'),

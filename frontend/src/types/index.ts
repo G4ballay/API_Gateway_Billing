@@ -27,3 +27,22 @@ export interface Service {
   description: string;
   costPerCall: number;
 }
+
+export interface CreditPack {
+  id: string;
+  name: string;
+  credits: number;
+  amount: number; // en centavos
+}
+
+export interface CreatePaymentResponse {
+  paymentId: string;
+  checkoutUrl: string;
+}
+
+export interface Payment {
+  _id: string;
+  status: 'pending' | 'approved' | 'rejected' | 'expired';
+  credits: number;
+  cardRejected: boolean;
+}

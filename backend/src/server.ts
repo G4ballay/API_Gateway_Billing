@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import dotenv from 'dotenv';
 import app from './app.js';
 import { redis } from './config/redis.js';
+import { startPaymentCleanup } from './jobs/cleanupPayment.js';
 
 dotenv.config();
 
@@ -29,6 +30,7 @@ mongoose
 
     server.listen(PORT, HOST, () => {
       console.log(`🚀 Servidor corriendo en http://${HOST}:${PORT}`);
+      startPaymentCleanup();
     });
   })
   .catch((err) => {

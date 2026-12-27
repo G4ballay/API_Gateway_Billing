@@ -32,3 +32,12 @@ export const rejectPayment = async (paymentId: string): Promise<void> => {
   // Un solo documento: no hace falta transacción
   await PaymentModel.updateOne({ _id: paymentId, status: 'pending' }, { $set: { status: 'rejected' } });
 };
+
+// Cierra un pago que no se cobró. Si ya no está pendiente, no hace nada
+export const closePayment = async (
+  paymentId: string,
+  status: 'rejected' | 'expired'
+): Promise<void> => {
+  // Un solo documento: no hace falta transacción
+  await PaymentModel.updateOne({ _id: paymentId, status: 'pending' }, { $set: { status } });
+};

@@ -5,7 +5,7 @@ export interface IPayment extends Document {
   packId: string;
   credits: number;
   amount: number;
-  status: 'pending' | 'approved' | 'rejected';
+  status: 'pending' | 'approved' | 'rejected' | 'expired';
   orderId?: string;
   createdAt: Date;
 }
@@ -18,12 +18,14 @@ const PaymentSchema = new Schema<IPayment>(
     amount: { type: Number, required: true }, // en centavos
     status: {
       type: String,
-      enum: ['pending', 'approved', 'rejected'],
+      enum: ['pending', 'approved', 'rejected', 'expired'],
       default: 'pending',
     },
     orderId: { type: String, index: true }, // el id de la order en Mercado Pago
   },
   { timestamps: true }
 );
+
+PaymentSchema.index({ status: 1, createdAt: 1 });
 
 export const PaymentModel = model<IPayment>('Payment', PaymentSchema);

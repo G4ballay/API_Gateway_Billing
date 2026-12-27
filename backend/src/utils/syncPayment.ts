@@ -1,10 +1,11 @@
 import { orders } from '../config/payment.js';
 import { IPayment } from '../models/payment.js';
-import { approvePayment, rejectPayment } from './settlePayment.js';
+import { approvePayment, closePayment  } from './settlePayment.js';
 
-// Le pregunta a Mercado Pago cómo está la order y actualiza nuestro pago
-export const syncPayment = async (payment: IPayment): Promise<void> => {
-  if (!payment.orderId) return;
+// Le pregunta a Mercado Pago cómo está la order y actualiza nuestro pago.
+// Devuelve el estado de la order, tal como lo informa Mercado Pago
+export const syncPayment = async (payment: IPayment) => {
+  if (!payment.orderId) return undefined;
 
   const paymentId = String(payment._id);
   const order = await orders.get({ id: payment.orderId });
@@ -18,12 +19,23 @@ export const syncPayment = async (payment: IPayment): Promise<void> => {
     throw new Error(`La order ${payment.orderId} no coincide con el pago ${paymentId}`);
   }
 
+  const detail = `${order.status}/${order.status_detail}`;
+  const attempts = order.transactions?.payments ?? [];
+
   if (order.status === 'processed' && order.status_detail === 'accredited') {
     const credited = await approvePayment(paymentId);
     console.log(`Pago ${paymentId}: ${credited ? 'acreditado' : 'ya estaba acreditado'}`);
-  } else if (order.status === 'failed' || order.status === 'canceled') {
-    await rejectPayment(paymentId);
-    console.log(`Pago ${paymentId}: rechazado (${order.status_detail})`);
+  } else if (['failed', 'canceled', 'expired'].includes(order.status ?? '')) {
+    const triedAndFailed = attempts.some((attempt) => attempt.status === 'failed');
+    const failedByItself = order.status === 'failed' && order.status_detail !== 'expired';
+    const result = triedAndFailed || failedByItself ? 'rejected' : 'expired';
+    await closePayment(paymentId, result);
+    console.log(`Pago ${paymentId}: ${result === 'rejected' ? 'rechazado' : 'vencido'} (${detail})`);
+  } else {
+    // Cualquier otro estado: sigue pendiente
+    const tried = attempts.map((attempt) => `${attempt.status}/${attempt.status_detail}`);
+    console.log(`Pago ${paymentId}: pendiente (${detail})`, tried);
   }
-  // Cualquier otro estado: sigue pendiente
+
+  return order;
 };

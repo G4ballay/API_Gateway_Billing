@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import { isValidObjectId } from 'mongoose';
-import { CREDIT_PACKS, PUBLIC_URL, orders } from '../config/payment.js';
+import { CREDIT_PACKS, PAYMENT_TTL_MINUTES, PUBLIC_URL, orders } from '../config/payment.js';
 import { PaymentModel } from '../models/payment.js';
 import { syncPayment } from '../utils/syncPayment.js';
 
@@ -37,6 +37,7 @@ export const createPayment = async (req: Request, res: Response): Promise<void> 
         processing_mode: 'manual',
         external_reference: payment.id,
         total_amount: price,
+        expiration_time: `PT${PAYMENT_TTL_MINUTES}M`, // duración ISO 8601: PT30M = 30 minutos
         items: [{ title: `${pack.name}: ${pack.credits} créditos`, unit_price: price, quantity: 1 }],
         config: {
           online: {
@@ -70,11 +71,13 @@ export const getPayment = async (req: Request, res: Response): Promise<void> => 
 
   // Por id Y por dueño, como en revokeKey
   const findMine = () => PaymentModel.findOne({ _id: id, userId: res.locals.userId });
+  let cardRejected = false;
   let payment = isValidObjectId(id) ? await findMine() : null;
 
   if (payment?.status === 'pending') {
     try {
-      await syncPayment(payment); // por si el aviso no llegó
+      const order = await syncPayment(payment); // por si el aviso no llegó
+      cardRejected = order?.status_detail === 'waiting_retry';
       payment = await findMine();
     } catch (error) {
       console.error('No se pudo consultar el pago:', errorText(error));
@@ -86,7 +89,7 @@ export const getPayment = async (req: Request, res: Response): Promise<void> => 
     return;
   }
 
-  res.json({ _id: payment._id, status: payment.status, credits: payment.credits });
+  res.json({ _id: payment._id, status: payment.status, credits: payment.credits, cardRejected });
 };
 
 // Mercado Pago devuelve acá a la persona, y nosotros la mandamos al panel

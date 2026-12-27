@@ -1,9 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import type { ApiKey, UserProfile, CreateKeyResponse, Service } from '../types';
 import { fetchWithAuth } from '../services/api';
 import { CreditStats } from '../components/CreditStats';
 import { ApiKeyTable } from '../components/ApiKeyTable';
 import { CreateKeyModal } from '../components/CreateKeyModal';
+import { BuyCredits } from '../components/BuyCredits';
+import { PaymentStatus } from '../components/PaymentStatus';
 
 export const DashboardPage: React.FC = () => {
   const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -11,6 +13,17 @@ export const DashboardPage: React.FC = () => {
   const [services, setServices] = useState<Service[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
+    const [paymentId, setPaymentId] = useState(() => new URLSearchParams(window.location.search).get('payment'));
+  
+  const refreshProfile = useCallback(async () => {
+    setProfile(await fetchWithAuth('/users/me'));
+  }, []);
+
+  const closePaymentStatus = () => {
+    setPaymentId(null);
+    // Saca ?payment=... de la dirección, para que al recargar no aparezca de nuevo
+    window.history.replaceState(null, '', window.location.pathname);
+  };
 
   const loadDashboardData = async () => {
     try {
@@ -81,6 +94,8 @@ export const DashboardPage: React.FC = () => {
           activeKeysCount={keys.filter((k) => k.status === 'active').length}
         />
 
+        <BuyCredits />
+
         <section>
           <h2 className="text-lg font-semibold text-white mb-4">Claves de API</h2>
           <ApiKeyTable keys={keys} onRevoke={handleRevokeKey} />
@@ -92,6 +107,14 @@ export const DashboardPage: React.FC = () => {
           onCreate={handleCreateKey}
           services={services}
         />
+
+        {paymentId && (
+          <PaymentStatus
+            paymentId={paymentId}
+            onApproved={refreshProfile}
+            onClose={closePaymentStatus}
+          />
+        )}
       </div>
     </div>
   );
