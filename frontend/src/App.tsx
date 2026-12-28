@@ -1,12 +1,15 @@
 import React, { useState } from 'react';
 import { DashboardPage } from './pages/DashboardPage';
 import { fetchWithAuth } from './services/api';
+import { ProfileFields } from './components/ProfileFields';
+import type { ProfileData } from './types';
 
 export const App: React.FC = () => {
   const [token, setToken] = useState<string | null>(() => localStorage.getItem('token'));
   const [isRegistering, setIsRegistering] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [profile, setProfile] = useState<ProfileData>({ username: '', firstName: '', lastName: '', dni: '' });
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -20,7 +23,7 @@ export const App: React.FC = () => {
     try {
       const data = await fetchWithAuth(endpoint, {
         method: 'POST',
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify(isRegistering ? { email, password, ...profile } : { email, password }),
       });
 
       localStorage.setItem('token', data.token);
@@ -57,6 +60,7 @@ export const App: React.FC = () => {
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
+            {isRegistering && <ProfileFields value={profile} onChange={setProfile} />}
             <div>
               <label className="block text-xs font-medium text-slate-300 uppercase tracking-wider mb-2">
                 Email

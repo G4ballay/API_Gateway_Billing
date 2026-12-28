@@ -14,6 +14,21 @@ export interface UserProfile {
   creditsBalance: number;
 }
 
+export interface ProfileData {
+  username: string;
+  firstName: string;
+  lastName: string;
+  dni: string;
+}
+
+// Partial: las cuentas viejas todavía no tienen estos tres datos
+export interface UserProfile extends Partial<ProfileData> {
+  _id: string;
+  email: string;
+  creditsBalance: number;
+  updatedAt: string;
+}
+
 export interface CreateKeyResponse {
   message: string;
   apiKey: string; // Token completo en texto plano (solo disponible en creación)

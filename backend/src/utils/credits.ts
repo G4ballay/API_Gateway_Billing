@@ -9,7 +9,7 @@ export const chargeCredits = async (
   const user = await UserModel.findOneAndUpdate(
     { _id: userId, creditsBalance: { $gte: amount } }, // solo si alcanza
     { $inc: { creditsBalance: -amount } }, // y en la misma operación, resta
-    { returnDocument: 'after' }
+    { returnDocument: 'after', timestamps: false } // cobrar no es modificar el perfil
   );
 
   return user ? user.creditsBalance : null;
@@ -19,5 +19,5 @@ export const refundCredits = async (
   userId: Types.ObjectId,
   amount: number
 ): Promise<void> => {
-  await UserModel.updateOne({ _id: userId }, { $inc: { creditsBalance: amount } });
+  await UserModel.updateOne({ _id: userId }, { $inc: { creditsBalance: amount } }, { timestamps: false });
 };

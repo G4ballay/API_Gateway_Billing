@@ -18,7 +18,7 @@ export const approvePayment = async (paymentId: string): Promise<boolean> => {
     const result = await UserModel.updateOne(
       { _id: payment.userId },
       { $inc: { creditsBalance: payment.credits } },
-      { session }
+      { session, timestamps: false }
     );
 
     // Lanzar un error deshace también el paso 1

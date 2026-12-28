@@ -1,8 +1,9 @@
 import { Request, Response } from 'express';
 import { isValidObjectId } from 'mongoose';
-import { CREDIT_PACKS, PAYMENT_TTL_MINUTES, PUBLIC_URL, orders } from '../config/payment.js';
+import { CREDIT_PACKS, PAYMENT_TTL_MINUTES, PUBLIC_URL, TEST_PAYER_EMAIL, STATEMENT_DESCRIPTOR, ITEM_CATEGORY, orders } from '../config/payment.js';
 import { PaymentModel } from '../models/payment.js';
 import { syncPayment } from '../utils/syncPayment.js';
+import { UserModel } from '../models/User.js';
 
 const errorText = (error: unknown): unknown => (error instanceof Error ? error.message : error);
 
@@ -15,6 +16,22 @@ export const createPayment = async (req: Request, res: Response): Promise<void> 
 
   if (!pack) {
     res.status(400).json({ error: 'Elegí un pack válido' });
+    return;
+  }
+
+  // El email sale de la base, no del navegador
+  const user = await UserModel.findById(res.locals.userId).select('email firstName lastName dni createdAt');
+
+  if (!user) {
+    res.status(404).json({ error: 'Usuario no encontrado' });
+    return;
+  }
+
+  // Las cuentas viejas pueden no tener estos datos, y Mercado Pago los pide
+  const { firstName, lastName, dni } = user;
+
+  if (!firstName || !lastName || !dni) {
+    res.status(409).json({ error: 'Completá tu nombre, apellido y DNI en tu perfil antes de pagar' });
     return;
   }
 
@@ -37,9 +54,28 @@ export const createPayment = async (req: Request, res: Response): Promise<void> 
         processing_mode: 'manual',
         external_reference: payment.id,
         total_amount: price,
+         payer: {
+          email: TEST_PAYER_EMAIL || user.email,
+          first_name: firstName,
+          last_name: lastName,
+          identification: { type: 'DNI', number: dni },
+        },
+        additional_info: {
+          // La clave lleva el punto adentro: no es un objeto payer anidado
+          'payer.registration_date': user.createdAt.toISOString(),
+        },
         expiration_time: `PT${PAYMENT_TTL_MINUTES}M`, // duración ISO 8601: PT30M = 30 minutos
-        items: [{ title: `${pack.name}: ${pack.credits} créditos`, unit_price: price, quantity: 1 }],
+        items: [
+          {
+            title: `${pack.name}: ${pack.credits} créditos`,
+            description: `${pack.credits} créditos para usar los servicios de API Gateway`,
+            category_id: ITEM_CATEGORY,
+            unit_price: price,
+            quantity: 1,
+          },
+        ],
         config: {
+          statement_descriptor: STATEMENT_DESCRIPTOR,
           online: {
             success_url: returnUrl,
             pending_url: returnUrl,

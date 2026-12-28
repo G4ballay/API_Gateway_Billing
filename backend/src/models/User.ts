@@ -2,9 +2,14 @@ import { Schema, model, Document } from 'mongoose';
 
 export interface IUser extends Document {
   email: string;
+  username?: string;
+  firstName?: string;
+  lastName?: string;
+  dni?: string;
   passwordHash: string;
   creditsBalance: number;
   createdAt: Date;
+  updatedAt: Date;
 }
 
 const UserSchema = new Schema<IUser>(
@@ -14,6 +19,25 @@ const UserSchema = new Schema<IUser>(
       required: true,
       unique: true,
       lowercase: true,
+      trim: true,
+    },
+    username: {
+      type: String,
+      unique: true,
+      sparse: true, // el índice ignora a quienes todavía no tienen usuario
+      lowercase: true,
+      trim: true,
+    },
+    firstName: {
+      type: String,
+      trim: true,
+    },
+    lastName: {
+      type: String,
+      trim: true,
+    },
+    dni: {
+      type: String,
       trim: true,
     },
     passwordHash: {

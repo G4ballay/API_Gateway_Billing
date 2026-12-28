@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import bcrypt from 'bcryptjs';
 import { UserModel } from '../models/User.js';
 import { generateToken } from '../utils/jwt.js';
+import { duplicateMessage, parseProfile } from '../utils/profile.js';
 
 export const register = async (req: Request, res: Response): Promise<void> => {
   try {
@@ -12,9 +13,9 @@ export const register = async (req: Request, res: Response): Promise<void> => {
       return;
     }
 
-    const existingUser = await UserModel.findOne({ email });
-    if (existingUser) {
-      res.status(400).json({ error: 'El usuario ya existe' });
+    const parsed = parseProfile(req.body);
+    if (!parsed.ok) {
+      res.status(400).json({ error: parsed.error });
       return;
     }
 
@@ -24,6 +25,7 @@ export const register = async (req: Request, res: Response): Promise<void> => {
     const newUser = await UserModel.create({
       email,
       passwordHash,
+      ...parsed.profile,
     });
 
     const token = generateToken({
@@ -41,6 +43,11 @@ export const register = async (req: Request, res: Response): Promise<void> => {
       },
     });
   } catch (error) {
+    const duplicate = duplicateMessage(error);
+    if (duplicate) {
+      res.status(409).json({ error: duplicate });
+      return;
+    }
     res.status(500).json({ error: 'Error interno del servidor' });
   }
 };

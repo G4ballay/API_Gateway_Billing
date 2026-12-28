@@ -6,6 +6,7 @@ import { ApiKeyTable } from '../components/ApiKeyTable';
 import { CreateKeyModal } from '../components/CreateKeyModal';
 import { BuyCredits } from '../components/BuyCredits';
 import { PaymentStatus } from '../components/PaymentStatus';
+import { EditProfile } from '../components/EditProfile';
 
 export const DashboardPage: React.FC = () => {
   const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -73,7 +74,10 @@ export const DashboardPage: React.FC = () => {
         <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
           <div>
             <h1 className="text-2xl font-bold text-white">Panel de Desarrollador</h1>
-            <p className="text-sm text-slate-400">{profile?.email}</p>
+            <p className="text-sm text-slate-400">
+              {profile?.username && `${profile.firstName} ${profile.lastName} (@${profile.username}) · `}
+              {profile?.email}
+            </p>
           </div>
           <button
             onClick={() => setIsModalOpen(true)}
@@ -88,6 +92,8 @@ export const DashboardPage: React.FC = () => {
             {error}
           </div>
         )}
+
+        {profile && <EditProfile profile={profile} onSaved={setProfile} />}
 
         <CreditStats
           credits={profile?.creditsBalance ?? 0}
