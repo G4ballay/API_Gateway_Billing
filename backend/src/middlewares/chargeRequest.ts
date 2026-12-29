@@ -7,13 +7,19 @@ export const chargeRequest = async (
   next: NextFunction
 ): Promise<void> => {
   const { apiKey, service } = res.locals;
-  const balance = await chargeCredits(apiKey.userId, service.costPerCall);
+  const charge = await chargeCredits({
+    userId: apiKey.userId,
+    apiKeyId: apiKey._id,
+    serviceSlug: service.slug,
+    credits: service.costPerCall,
+  });
 
-  if (balance === null) {
+  if (!charge) {
     res.status(402).json({ error: 'Créditos insuficientes', cost: service.costPerCall });
     return;
   }
 
-  res.locals.creditsBalance = balance;
+  res.locals.creditsBalance = charge.balance;
+  res.locals.usageId = charge.usageId; // por si hay que reintegrar
   next();
 };

@@ -64,7 +64,7 @@ export const createPayment = async (req: Request, res: Response): Promise<void> 
           // La clave lleva el punto adentro: no es un objeto payer anidado
           'payer.registration_date': user.createdAt.toISOString(),
         },
-        expiration_time: `PT${PAYMENT_TTL_MINUTES}M`, // duración ISO 8601: PT30M = 30 minutos
+        expiration_time: `PT${PAYMENT_TTL_MINUTES}M`, // duración ISO 8601: PT30M
         items: [
           {
             title: `${pack.name}: ${pack.credits} créditos`,
@@ -76,6 +76,7 @@ export const createPayment = async (req: Request, res: Response): Promise<void> 
         ],
         config: {
           statement_descriptor: STATEMENT_DESCRIPTOR,
+          payment_method: { not_allowed_types: ['ticket']}, // pagos en efectivo
           online: {
             success_url: returnUrl,
             pending_url: returnUrl,

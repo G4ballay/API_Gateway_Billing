@@ -28,4 +28,12 @@ const PaymentSchema = new Schema<IPayment>(
 
 PaymentSchema.index({ status: 1, createdAt: 1 });
 
+PaymentSchema.index(
+  { updatedAt: 1 }, // updatedAt cambia cuando el pago pasa a expired
+  {
+    expireAfterSeconds: process.env.EXPIRED_KEEP_DAYS ? parseInt(process.env.EXPIRED_KEEP_DAYS) * 24 * 60 * 60 : undefined,
+    partialFilterExpression: { status: 'expired' },
+  }
+);
+
 export const PaymentModel = model<IPayment>('Payment', PaymentSchema);

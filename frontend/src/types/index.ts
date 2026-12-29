@@ -61,3 +61,16 @@ export interface Payment {
   credits: number;
   cardRejected: boolean;
 }
+
+export interface CreditUsage {
+  _id: string;
+  serviceSlug: string;
+  credits: number;
+  status: 'pending' | 'charged' | 'refunded';
+  createdAt: string;
+}
+
+export interface UsagePage {
+  items: CreditUsage[];
+  nextCursor: string | null; // null: no hay más
+}

@@ -7,6 +7,7 @@ import { CreateKeyModal } from '../components/CreateKeyModal';
 import { BuyCredits } from '../components/BuyCredits';
 import { PaymentStatus } from '../components/PaymentStatus';
 import { EditProfile } from '../components/EditProfile';
+import { UsageHistory } from '../components/UsageHistory';
 
 export const DashboardPage: React.FC = () => {
   const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -106,6 +107,8 @@ export const DashboardPage: React.FC = () => {
           <h2 className="text-lg font-semibold text-white mb-4">Claves de API</h2>
           <ApiKeyTable keys={keys} onRevoke={handleRevokeKey} />
         </section>
+
+        <UsageHistory onRefresh={refreshProfile} />
 
         <CreateKeyModal
           isOpen={isModalOpen}

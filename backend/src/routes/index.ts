@@ -7,6 +7,7 @@ import serviceRoutes from "./api/serviceRoutes.js";
 import { authIpLimit } from "../middlewares/ipLimit.js";
 import paymentRoutes from "./api/paymentRoutes.js";
 import webhookRoutes from "./api/webhookRoutes.js";
+import usageRoutes from "./api/usageRoutes.js";
 
 const router = Router();
 
@@ -17,5 +18,6 @@ router.use("/keys",keyRoutes);
 router.use("/services", serviceRoutes);
 router.use("/payments", paymentRoutes);
 router.use("/webhooks", webhookRoutes);
+router.use("/usage", usageRoutes);
 
 export default router;
