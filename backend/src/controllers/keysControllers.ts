@@ -51,7 +51,17 @@ export const listKeys = async (_req: Request, res: Response): Promise<void> => {
     .select('name serviceSlug keyPrefix status rateLimitPerMin createdAt')
     .sort({ createdAt: -1 });
 
-  res.json(keys);
+  // Servicios deshabilitados que todavía tienen un plazo corriendo
+  const closing = await ServiceModel.find({ enabled: false, keysRevokeAt: { $ne: null } })
+    .select('slug keysRevokeAt');
+  const deadlines = new Map(closing.map((service) => [service.slug, service.keysRevokeAt]));
+
+  res.json(
+    keys.map((key) => ({
+      ...key.toObject(),
+      revokesAt: key.status === 'active' ? deadlines.get(key.serviceSlug) ?? null : null,
+    }))
+  );
 };
 
 export const revokeKey = async (req: Request, res: Response): Promise<void> => {

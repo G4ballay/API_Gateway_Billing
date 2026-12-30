@@ -1,5 +1,5 @@
 import { orders, PAYMENT_TTL_MINUTES } from '../config/payment.js';
-import { IPayment, PaymentModel } from '../models/payment.js';
+import { IPayment, PaymentModel } from '../models/Payment.js';
 import { closePayment } from '../utils/settlePayment.js';
 import { syncPayment } from '../utils/syncPayment.js';
 

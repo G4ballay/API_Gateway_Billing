@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import { randomUUID } from 'crypto';
 import mongoose from 'mongoose';
-import { PaymentModel } from '../models/payment.js';
+import { PaymentModel } from '../models/Payment.js';
 import { UserModel } from '../models/User.js';
 import { approvePayment } from '../utils/settlePayment.js';
 

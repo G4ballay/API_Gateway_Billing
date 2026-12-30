@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { DashboardPage } from './pages/DashboardPage';
+import { AdminPage } from './pages/AdminPage';
 import { fetchWithAuth } from './services/api';
 import { ProfileFields } from './components/ProfileFields';
 import type { ProfileData } from './types';
@@ -12,6 +13,7 @@ export const App: React.FC = () => {
   const [profile, setProfile] = useState<ProfileData>({ username: '', firstName: '', lastName: '', dni: '' });
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+    const [isAdminView, setIsAdminView] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -38,6 +40,7 @@ export const App: React.FC = () => {
   const handleLogout = () => {
     localStorage.removeItem('token');
     setToken(null);
+    setIsAdminView(false);
   };
 
   if (!token) {
@@ -129,7 +132,12 @@ export const App: React.FC = () => {
       >
         Cerrar Sesión
       </button>
-      <DashboardPage />
+      
+      {isAdminView ? (
+        <AdminPage onBack={() => setIsAdminView(false)} />
+      ) : (
+        <DashboardPage onOpenAdmin={() => setIsAdminView(true)} />
+      )}
     </div>
   );
 };

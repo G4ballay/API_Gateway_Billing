@@ -1,5 +1,5 @@
 import { Request, Response } from 'express';
-import { PaymentModel } from '../models/payment.js';
+import { PaymentModel } from '../models/Payment.js';
 import { syncPayment } from '../utils/syncPayment.js';
 
 export const mercadoPagoWebhook = async (_req: Request, res: Response): Promise<void> => {

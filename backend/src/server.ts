@@ -5,6 +5,7 @@ import app from './app.js';
 import { redis } from './config/redis.js';
 import { startPaymentCleanup } from './jobs/cleanupPayment.js';
 import { startUsageCleanup } from './jobs/cleanupUsage.js';
+import { startKeyRevocation } from './jobs/revokeKeys.js';
 
 
 dotenv.config();
@@ -33,7 +34,8 @@ mongoose
     server.listen(PORT, HOST, () => {
       console.log(`🚀 Servidor corriendo en http://${HOST}:${PORT}`);
       startPaymentCleanup();
-      startUsageCleanup()
+      startUsageCleanup();
+      startKeyRevocation();
     });
   })
   .catch((err) => {

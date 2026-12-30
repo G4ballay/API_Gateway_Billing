@@ -6,6 +6,7 @@ export interface ApiKey {
   status: 'active' | 'revoked';
   rateLimitPerMin: number;
   createdAt: string;
+  revokesAt?: string | null; // solo si su servicio está deshabilitado
 }
 
 export interface UserProfile {
@@ -27,6 +28,7 @@ export interface UserProfile extends Partial<ProfileData> {
   email: string;
   creditsBalance: number;
   updatedAt: string;
+  role: 'user' | 'admin';
 }
 
 export interface CreateKeyResponse {
@@ -44,7 +46,7 @@ export interface Service {
 }
 
 export interface CreditPack {
-  id: string;
+  _id: string;
   name: string;
   credits: number;
   amount: number; // en centavos
@@ -73,6 +75,40 @@ export interface CreditUsage {
 
 export interface UsagePage {
   items: CreditUsage[];
+  page: number;
+  totalPages: number;
+  total: number;
+}
+
+// Lo mínimo que necesita AdminSection para mostrar algo
+export interface AdminItem {
+  _id: string;
+  name: string;
+  enabled: boolean;
+}
+
+export interface AdminService extends Service {
+  targetUrl: string;
+  enabled: boolean;
+  keysRevokeAt: string | null;
+}
+
+export interface AdminPack extends CreditPack {
+  enabled: boolean;
+}
+
+export interface AdminAction {
+  _id: string;
+  adminEmail: string;
+  action: 'create' | 'update' | 'disable' | 'enable';
+  entity: 'service' | 'pack';
+  entityName: string;
+  changes: { field: string; from?: unknown; to: unknown }[];
+  createdAt: string;
+}
+
+export interface AdminActionPage {
+  items: AdminAction[];
   page: number;
   totalPages: number;
   total: number;

@@ -11,7 +11,9 @@ export const requireAuth = (req: Request, res: Response, next: NextFunction): vo
   }
 
   try {
-    res.locals.userId = verifyToken(token).userId;
+    const { userId, role } = verifyToken(token);
+    res.locals.userId = userId;
+    res.locals.tokenRole = role;
   } catch {
     res.status(401).json({ error: 'Token inválido o vencido' });
     return;

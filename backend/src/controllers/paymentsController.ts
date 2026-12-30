@@ -1,18 +1,26 @@
 import { Request, Response } from 'express';
 import { isValidObjectId } from 'mongoose';
-import { CREDIT_PACKS, PAYMENT_TTL_MINUTES, PUBLIC_URL, TEST_PAYER_EMAIL, STATEMENT_DESCRIPTOR, ITEM_CATEGORY, orders } from '../config/payment.js';
-import { PaymentModel } from '../models/payment.js';
+import { PAYMENT_TTL_MINUTES, PUBLIC_URL, TEST_PAYER_EMAIL, STATEMENT_DESCRIPTOR, ITEM_CATEGORY, orders } from '../config/payment.js';
+import { PaymentModel } from '../models/Payment.js';
 import { syncPayment } from '../utils/syncPayment.js';
 import { UserModel } from '../models/User.js';
+import { CreditPackModel } from '../models/CreditPack.js';
 
 const errorText = (error: unknown): unknown => (error instanceof Error ? error.message : error);
 
-export const listPacks = (_req: Request, res: Response): void => {
-  res.json(CREDIT_PACKS);
+export const listPacks = async (_req: Request, res: Response): Promise<void> => {
+  const packs = await CreditPackModel.find({ enabled: true })
+    .select('name credits amount')
+    .sort({ amount: 1 });
+
+  res.json(packs);
 };
 
 export const createPayment = async (req: Request, res: Response): Promise<void> => {
-  const pack = CREDIT_PACKS.find((p) => p.id === req.body?.packId);
+  const packId = req.body?.packId;
+  const pack = typeof packId === 'string' && isValidObjectId(packId)
+    ? await CreditPackModel.findOne({ _id: packId, enabled: true })
+    : null;
 
   if (!pack) {
     res.status(400).json({ error: 'Elegí un pack válido' });

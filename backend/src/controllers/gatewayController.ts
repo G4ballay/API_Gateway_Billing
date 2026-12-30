@@ -23,7 +23,10 @@ export const proxyRequest = async (
 
     const body = Buffer.from(await upstream.arrayBuffer());
 
-     await confirmCharge(usageId); // antes de responder: si falla, se reintegra
+    await confirmCharge(usageId); // antes de responder: si falla, se reintegra
+
+    // Aviso estándar para el programa que nos llama: este servicio tiene fecha de cierre
+    if (service.keysRevokeAt) res.set('Sunset', service.keysRevokeAt.toUTCString());
 
     res
       .status(upstream.status)

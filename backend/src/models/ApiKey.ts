@@ -53,4 +53,7 @@ const ApiKeySchema = new Schema<IApiKey>(
   { timestamps: true }
 );
 
+// Para revocar todas las claves activas de un servicio
+ApiKeySchema.index({ serviceSlug: 1, status: 1 });
+
 export const ApiKeyModel = model<IApiKey>('ApiKey', ApiKeySchema);

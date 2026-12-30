@@ -9,7 +9,11 @@ import { PaymentStatus } from '../components/PaymentStatus';
 import { EditProfile } from '../components/EditProfile';
 import { UsageHistory } from '../components/UsageHistory';
 
-export const DashboardPage: React.FC = () => {
+interface DashboardPageProps {
+  onOpenAdmin: () => void;
+}
+
+export const DashboardPage: React.FC<DashboardPageProps> = ({ onOpenAdmin }) => {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [keys, setKeys] = useState<ApiKey[]>([]);
   const [services, setServices] = useState<Service[]>([]);
@@ -80,12 +84,22 @@ export const DashboardPage: React.FC = () => {
               {profile?.email}
             </p>
           </div>
-          <button
-            onClick={() => setIsModalOpen(true)}
-            className="px-4 py-2.5 bg-red-600 hover:bg-red-500 text-white font-medium text-sm rounded-lg transition-colors shadow-lg shadow-red-900/20 self-start sm:self-auto"
-          >
-            + Crear API Key
-          </button>
+          <div className="flex gap-3 self-start sm:self-auto">
+            {profile?.role === 'admin' && (
+              <button
+                onClick={onOpenAdmin}
+                className="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-white font-medium text-sm rounded-lg transition-colors"
+              >
+                Administración
+              </button>
+            )}
+            <button
+              onClick={() => setIsModalOpen(true)}
+              className="px-4 py-2.5 bg-red-600 hover:bg-red-500 text-white font-medium text-sm rounded-lg transition-colors shadow-lg shadow-red-900/20"
+            >
+              + Crear API Key
+            </button>
+          </div>
         </header>
 
         {error && (

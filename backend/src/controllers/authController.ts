@@ -31,6 +31,7 @@ export const register = async (req: Request, res: Response): Promise<void> => {
     const token = generateToken({
       userId: newUser._id.toString(),
       email: newUser.email,
+      role: newUser.role
     });
 
     res.status(201).json({
@@ -71,6 +72,7 @@ export const login = async (req: Request, res: Response): Promise<void> => {
     const token = generateToken({
       userId: user._id.toString(),
       email: user.email,
+      role: user.role
     });
 
     res.json({

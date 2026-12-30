@@ -7,6 +7,7 @@ export interface IService extends Document {
   targetUrl: string;
   costPerCall: number;
   enabled: boolean;
+  keysRevokeAt: Date | null;
 }
 
 const ServiceSchema = new Schema<IService>(
@@ -22,6 +23,7 @@ const ServiceSchema = new Schema<IService>(
       validate: { validator: Number.isInteger, message: 'El costo debe ser entero' },
     },
     enabled: { type: Boolean, default: true },
+    keysRevokeAt: { type: Date, default: null }, // solo si está deshabilitado: cuándo se revocan sus claves
   },
   { timestamps: true }
 );

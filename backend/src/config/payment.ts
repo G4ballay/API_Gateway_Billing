@@ -30,10 +30,3 @@ export const orders = new Order(
     options: { timeout: 5000 },
   })
 );
-
-// El precio vive en el servidor: el navegador solo elige cuál quiere
-export const CREDIT_PACKS = [
-  { id: 'chico', name: 'Pack chico', credits: 100, amount: 100_000 }, // $ 1.000 en centavos
-  { id: 'mediano', name: 'Pack mediano', credits: 500, amount: 450_000 },
-  { id: 'grande', name: 'Pack grande', credits: 1000, amount: 800_000 },
-];

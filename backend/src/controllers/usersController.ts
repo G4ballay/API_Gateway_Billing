@@ -3,7 +3,7 @@ import { UserModel } from '../models/User.js';
 import bcrypt from 'bcryptjs';
 import { duplicateMessage, parseEmail, parseProfile } from '../utils/profile.js';
 
-const PROFILE_FIELDS = 'email username firstName lastName dni creditsBalance updatedAt';
+const PROFILE_FIELDS = 'email username firstName lastName dni creditsBalance role updatedAt';
 
 export const getMe = async (_req: Request, res: Response): Promise<void> => {
   // El id lo dejó el middleware después de validar el token

@@ -30,7 +30,11 @@ export const requireApiKey = async (
     return;
   }
 
-  const service = await ServiceModel.findOne({ slug: key.serviceSlug, enabled: true });
+  // Habilitado, o deshabilitado pero todavía dentro del plazo
+  const service = await ServiceModel.findOne({
+    slug: key.serviceSlug,
+    $or: [{ enabled: true }, { keysRevokeAt: { $gt: new Date() } }],
+  });
 
   if (!service) {
     res.status(404).json({ error: 'Servicio no disponible' });

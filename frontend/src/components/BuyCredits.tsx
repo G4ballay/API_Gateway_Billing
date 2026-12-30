@@ -45,11 +45,11 @@ export const BuyCredits: React.FC = () => {
       {error && <p className="mb-4 text-sm text-rose-400">{error}</p>}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {packs.map((pack) => (
-          <div key={pack.id} className="p-6 bg-slate-900 border border-slate-800 rounded-xl">
+          <div key={pack._id} className="p-6 bg-slate-900 border border-slate-800 rounded-xl">
             <p className="text-sm text-slate-400">{pack.name}</p>
             <p className="mt-2 text-2xl font-bold text-white">{pack.credits} créditos</p>
             <button
-              onClick={() => handleBuy(pack.id)}
+              onClick={() => handleBuy(pack._id)}
               disabled={loading}
               className="mt-4 w-full py-2 bg-red-600 hover:bg-red-500 text-white text-sm font-medium rounded-lg transition-colors disabled:opacity-50"
             >

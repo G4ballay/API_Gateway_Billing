@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import mongoose from 'mongoose';
 import { ServiceModel } from '../models/Service.js';
+import { CreditPackModel } from '../models/CreditPack.js';
 
 const services = [
   {
@@ -26,19 +27,28 @@ const services = [
   },
 ];
 
+const packs = [
+  { name: 'Pack chico', credits: 100, amount: 100_000 }, // $ 1.000 en centavos
+  { name: 'Pack mediano', credits: 500, amount: 450_000 },
+  { name: 'Pack grande', credits: 1000, amount: 800_000 },
+];
+
 const seed = async (): Promise<void> => {
   await mongoose.connect(process.env.MONGO_URI || '');
 
   for (const service of services) {
-    // upsert: si existe lo actualiza, si no existe lo crea
+    // Si no existe lo crea; si existe no lo toca, para no pisar lo que cambió un administrador
     await ServiceModel.updateOne(
       { slug: service.slug },
-      { $set: service },
+      { $setOnInsert: service },
       { upsert: true, runValidators: true }
     );
   }
 
-  console.log(`${services.length} servicios cargados`);
+  // Los packs no tienen slug: se cargan solo si la colección está vacía
+  if ((await CreditPackModel.countDocuments()) === 0) await CreditPackModel.insertMany(packs);
+
+  console.log('Servicios y packs iniciales cargados');
   await mongoose.disconnect();
 };
 

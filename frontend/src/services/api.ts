@@ -10,6 +10,11 @@ export const fetchWithAuth = async (endpoint: string, options: RequestInit = {})
 
   const response = await fetch(`${API_BASE_URL}${endpoint}`, { ...options, headers });
   
+  if (response.status === 401 && token) {
+    localStorage.removeItem('token');
+    window.location.reload();
+  }
+
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({}));
     throw new Error(errorData.error || 'Error en la petición');

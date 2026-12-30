@@ -46,6 +46,12 @@ export const ApiKeyTable: React.FC<ApiKeyTableProps> = ({ keys, onRevoke }) => {
                     >
                       {key.status === 'active' ? 'Activa' : 'Revocada'}
                     </span>
+                    {key.status === 'active' && key.revokesAt && (
+                      <p className="mt-1 text-xs text-amber-400">
+                        Servicio dado de baja. Se revoca el{' '}
+                        {new Date(key.revokesAt).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' })}
+                      </p>
+                    )}
                   </td>
                   <td className="px-6 py-4 text-xs text-slate-400">
                     {new Date(key.createdAt).toLocaleDateString()}
