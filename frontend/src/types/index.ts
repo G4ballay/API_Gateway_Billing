@@ -65,6 +65,7 @@ export interface Payment {
 export interface CreditUsage {
   _id: string;
   serviceSlug: string;
+  apiKeyId: string;
   credits: number;
   status: 'pending' | 'charged' | 'refunded';
   createdAt: string;
@@ -72,5 +73,7 @@ export interface CreditUsage {
 
 export interface UsagePage {
   items: CreditUsage[];
-  nextCursor: string | null; // null: no hay más
+  page: number;
+  totalPages: number;
+  total: number;
 }

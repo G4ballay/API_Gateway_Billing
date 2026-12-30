@@ -108,7 +108,7 @@ export const DashboardPage: React.FC = () => {
           <ApiKeyTable keys={keys} onRevoke={handleRevokeKey} />
         </section>
 
-        <UsageHistory onRefresh={refreshProfile} />
+        <UsageHistory services={services} keys={keys} onRefresh={refreshProfile} />
 
         <CreateKeyModal
           isOpen={isModalOpen}

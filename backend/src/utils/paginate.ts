@@ -1,28 +1,31 @@
-import { isValidObjectId, Model, QueryFilter } from 'mongoose';
+import { Model, QueryFilter } from 'mongoose';
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 10;
 
 interface PageOptions {
-  before?: unknown; // el cursor, tal como llega en req.query
+  page?: unknown; // el número de página, tal como llega en req.query
   select?: string; // qué campos devolver
 }
 
-// Del más nuevo al más viejo. Devuelve null si el cursor no es válido
+// Del más nuevo al más viejo
 export const paginate = async <T>(
   model: Model<T>,
   filter: QueryFilter<T>,
-  { before, select = '' }: PageOptions = {}
+  { page, select = '' }: PageOptions = {}
 ) => {
-  if (before !== undefined && (typeof before !== 'string' || !isValidObjectId(before))) {
-    return null;
-  }
+  const total = await model.countDocuments(filter);
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
-  const query = model.find(filter).select(select).sort({ _id: -1 }).limit(PAGE_SIZE + 1);
-  if (before) query.where({ _id: { $lt: before } }); // los anteriores al último que ya vio
+  // Entre 1 y la última: "abc", -3 o 999 no rompen nada
+  const requested = Math.trunc(Number(page)) || 1;
+  const current = Math.min(Math.max(requested, 1), totalPages);
 
-  const found = await query; // trae uno de más, para saber si hay otra página
-  const items = found.slice(0, PAGE_SIZE);
-  const nextCursor = found.length > PAGE_SIZE ? items.at(-1)!._id : null;
+  const items = await model
+    .find(filter)
+    .select(select)
+    .sort({ _id: -1 })
+    .skip((current - 1) * PAGE_SIZE) // saltea las páginas anteriores
+    .limit(PAGE_SIZE);
 
-  return { items, nextCursor };
+  return { items, page: current, totalPages, total };
 };
