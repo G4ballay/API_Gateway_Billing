@@ -1,11 +1,11 @@
 import bcrypt from 'bcryptjs';
 import mongoose from 'mongoose';
-import { AppError } from '../errors/AppError.js';
-import { IUser, UserModel } from '../models/User.js';
-import { generateToken, TokenPayload, verifyToken } from '../utils/jwt.js';
-import { Profile } from '../validators/profile.validator.js';
-import { notifyWelcome } from './notifications/notices.js';
-import { toUserError } from './users.service.js';
+import { AppError } from '../errors/domain.errors.js';
+import { IUser, UserModel } from '../repositories/mongo/models/user.model.js';
+import { generateToken, TokenPayload, verifyToken } from '../utils/jwt.utils.js';
+import { Profile } from '../middlewares/validations/user.validations.middleware.js';
+import { notifyWelcome } from '../factories/notice.factory.js';
+import { toUserError } from './user.service.js';
 
 // Lo que recibe el panel al entrar, sea por registro o por login
 const openSession = (user: IUser) => ({

@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
-import { PaymentModel } from '../../models/Payment.js';
-import { UserModel } from '../../models/User.js';
+import { PaymentModel } from '../../repositories/mongo/models/payment.model.js';
+import { UserModel } from '../../repositories/mongo/models/user.model.js';
 
 // Devuelve true si esta llamada acreditó, false si ya estaba acreditado
 export const approvePayment = async (paymentId: string): Promise<boolean> => {

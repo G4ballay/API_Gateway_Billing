@@ -1,9 +1,9 @@
 import { Types } from 'mongoose';
 import { LOW_CREDITS } from '../config/notifications.js';
-import { AppError } from '../errors/AppError.js';
-import { IService } from '../models/Service.js';
-import { confirmCharge, refundCredits } from './credits.service.js';
-import { notifyLowCredits } from './notifications/notices.js';
+import { AppError } from '../errors/domain.errors.js';
+import { IService } from '../repositories/mongo/models/service.model.js';
+import { confirmCharge, refundCredits } from './credit.service.js';
+import { notifyLowCredits } from '../factories/notice.factory.js';
 
 interface GatewayRequest {
   method: string;

@@ -1,9 +1,9 @@
 import { EMAIL_MAX_ATTEMPTS } from '../config/email.js';
 import { EMAIL_EVERY_MS } from '../config/jobs.js';
-import { INotification, NotificationModel } from '../models/Notification.js';
-import { UserModel } from '../models/User.js';
-import { sendNotificationEmail } from '../services/notifications/email.js';
-import { startJob } from '../utils/startJob.js';
+import { INotification, NotificationModel } from '../repositories/mongo/models/notification.model.js';
+import { UserModel } from '../repositories/mongo/models/user.model.js';
+import { sendNotificationEmail } from '../services/email.service.js';
+import { startJob } from '../utils/job.utils.js';
 
 const inMinutes = (minutes: number): Date => new Date(Date.now() + minutes * 60_000);
 

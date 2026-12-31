@@ -1,9 +1,9 @@
 import { orders, PAYMENT_TTL_MINUTES } from '../config/payment.js';
-import { IPayment, PaymentModel } from '../models/Payment.js';
+import { IPayment, PaymentModel } from '../repositories/mongo/models/payment.model.js';
 import { closePayment } from '../services/payments/settlePayment.js';
 import { syncPayment } from '../services/payments/syncPayment.js';
 import { PAYMENT_CLEANUP_EVERY_MS } from '../config/jobs.js';
-import { startJob } from '../utils/startJob.js';
+import { startJob } from '../utils/job.utils.js';
 
 const cleanupPayment = async (payment: IPayment): Promise<void> => {
   const paymentId = String(payment._id);

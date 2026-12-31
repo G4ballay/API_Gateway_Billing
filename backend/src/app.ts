@@ -1,10 +1,10 @@
 import cors from "cors";
-import { globalIpLimit } from "./middlewares/ipLimit.js";
+import { globalIpLimit } from "./middlewares/ip-limit.middleware.js";
 import 'dotenv/config';
 import express from "express";
 import router from "./routes/index.js";
-import gatewayRoutes from "./routes/api/gatewayRoutes.js";
-import { errorHandler } from "./middlewares/errorHandler.js";
+import gatewayRoutes from "./routes/api/gateway.routes.js";
+import { errorHandler } from "./middlewares/error-handler.middleware.js";
 
 const app = express();
 

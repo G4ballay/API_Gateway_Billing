@@ -2,12 +2,12 @@ import bcrypt from 'bcryptjs';
 import { createHash, randomBytes } from 'crypto';
 import mongoose from 'mongoose';
 import { RESET_COOLDOWN_MS, RESET_TTL_MINUTES } from '../config/passwords.js';
-import { AppError } from '../errors/AppError.js';
-import { PasswordResetModel } from '../models/PasswordReset.js';
-import { UserModel } from '../models/User.js';
-import { sendPasswordResetEmail } from './notifications/email.js';
-import { notifyPasswordChanged } from './notifications/notices.js';
-import { AdminActionModel } from '../models/AdminAction.js';
+import { AppError } from '../errors/domain.errors.js';
+import { PasswordResetModel } from '../repositories/mongo/models/password-reset.model.js';
+import { UserModel } from '../repositories/mongo/models/user.model.js';
+import { sendPasswordResetEmail } from './email.service.js';
+import { notifyPasswordChanged } from '../factories/notice.factory.js';
+import { AdminActionModel } from '../repositories/mongo/models/admin-action.model.js';
 
 const hashToken = (token: string): string => createHash('sha256').update(token).digest('hex');
 

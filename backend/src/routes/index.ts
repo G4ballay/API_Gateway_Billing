@@ -1,15 +1,15 @@
 import { Router } from "express";
-import healthCheckRoutes from "./api/healthCheckRoutes.js";
-import authRoutes from "./api/authRoutes.js";
-import usersRoutes from "./api/usersRoutes.js";
-import keyRoutes from "./api/keyRoutes.js";
-import serviceRoutes from "./api/serviceRoutes.js";
-import { authIpLimit } from "../middlewares/ipLimit.js";
-import paymentRoutes from "./api/paymentRoutes.js";
-import webhookRoutes from "./api/webhookRoutes.js";
-import usageRoutes from "./api/usageRoutes.js";
-import adminRoutes from "./api/adminRoutes.js";
-import notificationRoutes from "./api/notificationRoutes.js";
+import healthCheckRoutes from "./api/health-check.routes.js";
+import authRoutes from "./api/auth.routes.js";
+import usersRoutes from "./api/user.routes.js";
+import keyRoutes from "./api/api-key.routes.js";
+import serviceRoutes from "./api/service.routes.js";
+import { authIpLimit } from "../middlewares/ip-limit.middleware.js";
+import paymentRoutes from "./api/payment.routes.js";
+import webhookRoutes from "./api/webhook.routes.js";
+import usageRoutes from "./api/usage.routes.js";
+import adminRoutes from "./api/admin.routes.js";
+import notificationRoutes from "./api/notification.routes.js";
 
 const router = Router();
 

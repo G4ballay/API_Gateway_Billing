@@ -6,7 +6,7 @@ import { redis } from './config/redis.js';
 import { startPaymentCleanup } from './jobs/cleanupPayment.js';
 import { startUsageCleanup } from './jobs/cleanupUsage.js';
 import { startKeyRevocation } from './jobs/revokeKeys.js';
-import { startSocket } from './websocket/socket.js';
+import { startSocket } from './socket/index.js';
 import { startEmailSender } from './jobs/sendEmails.js';
 
 

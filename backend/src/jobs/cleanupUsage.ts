@@ -1,8 +1,8 @@
 import { Types } from 'mongoose';
 import { USAGE_CLEANUP_EVERY_MS, USAGE_STUCK_AFTER_MS } from '../config/jobs.js';
-import { CreditUsageModel } from '../models/CreditUsage.js';
-import { refundCredits } from '../services/credits.service.js';
-import { startJob } from '../utils/startJob.js';
+import { CreditUsageModel } from '../repositories/mongo/models/credit-usage.model.js';
+import { refundCredits } from '../services/credit.service.js';
+import { startJob } from '../utils/job.utils.js';
 
 export const cleanupUsage = async (): Promise<void> => {
   const limit = new Date(Date.now() - USAGE_STUCK_AFTER_MS);

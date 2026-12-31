@@ -6,10 +6,10 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
-    "start": "node dist/server.ts",
-    "seed": "tsx src/scripts/seedServices.ts",
-    "make-admin": "tsx src/scripts/makeAdmin.ts",
-    "reset-admin": "tsx src/scripts/resetAdmin.ts"
+    "start": "node dist/server.js",
+    "seed": "tsx src/scripts/seed-services.ts",
+    "make-admin": "tsx src/scripts/make-admin.ts",
+    "reset-admin": "tsx src/scripts/reset-admin.ts"
   },
   "keywords": [],
   "author": "",
