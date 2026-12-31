@@ -8,7 +8,8 @@
     "build": "tsc",
     "start": "node dist/server.ts",
     "seed": "tsx src/scripts/seedServices.ts",
-    "make-admin": "tsx src/scripts/makeAdmin.ts"
+    "make-admin": "tsx src/scripts/makeAdmin.ts",
+    "reset-admin": "tsx src/scripts/resetAdmin.ts"
   },
   "keywords": [],
   "author": "",

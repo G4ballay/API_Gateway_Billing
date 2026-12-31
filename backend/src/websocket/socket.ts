@@ -2,6 +2,7 @@ import http from 'http';
 import { Server } from 'socket.io';
 import { NotificationModel } from '../models/Notification.js';
 import { verifyToken } from '../utils/jwt.js';
+import { checkSession } from '../services/auth.service.js';
 
 const RETRY_MS = 5000;
 
@@ -29,9 +30,9 @@ export const startSocket = (server: http.Server): void => {
   });
 
   // Corre una vez por conexión, como requireAuth en un pedido
-  io.use((socket, next) => {
+  io.use(async (socket, next) => {
     try {
-      const { userId, exp } = verifyToken(String(socket.handshake.auth.token));
+      const { userId, exp } = await checkSession(String(socket.handshake.auth.token));
       socket.data = { userId, exp };
       next();
     } catch {

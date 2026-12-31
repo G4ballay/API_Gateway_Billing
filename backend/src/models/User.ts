@@ -7,6 +7,7 @@ export interface IUser extends Document {
   lastName?: string;
   dni?: string;
   passwordHash: string;
+  sessionVersion: number;
   creditsBalance: number;
   lowCreditsNotified: boolean;
   role: 'user' | 'admin';
@@ -45,6 +46,10 @@ const UserSchema = new Schema<IUser>(
     passwordHash: {
       type: String,
       required: true,
+    },
+    sessionVersion: {
+      type: Number,
+      default: 0, // sube con cada cambio de contraseña
     },
     creditsBalance: {
       type: Number,

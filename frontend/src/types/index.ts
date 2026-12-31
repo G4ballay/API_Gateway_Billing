@@ -100,8 +100,8 @@ export interface AdminPack extends CreditPack {
 export interface AdminAction {
   _id: string;
   adminEmail: string;
-  action: 'create' | 'update' | 'disable' | 'enable';
-  entity: 'service' | 'pack';
+  action: 'create' | 'update' | 'disable' | 'enable' | 'reset_password';
+  entity: 'service' | 'pack' | 'user';
   entityName: string;
   changes: { field: string; from?: unknown; to: unknown }[];
   createdAt: string;
@@ -116,7 +116,7 @@ export interface AdminActionPage {
 
 export interface AppNotification {
   _id: string;
-  type: 'welcome' | 'low_credits' | 'rate_limit' | 'service_disabled' | 'keys_revoked';
+  type: 'welcome' | 'low_credits' | 'rate_limit' | 'service_disabled' | 'keys_revoked' | 'password_changed';
   title: string;
   body: string;
   read: boolean;

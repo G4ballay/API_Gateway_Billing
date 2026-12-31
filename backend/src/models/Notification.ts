@@ -6,6 +6,7 @@ export const NOTIFICATION_TYPES = [
   'rate_limit',
   'service_disabled',
   'keys_revoked',
+  'password_changed',
 ] as const;
 
 export interface INotification extends Document {

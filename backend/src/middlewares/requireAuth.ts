@@ -1,23 +1,14 @@
 import { Request, Response, NextFunction } from 'express';
-import { verifyToken } from '../utils/jwt.js';
+import { AppError } from '../errors/AppError.js';
+import { checkSession } from '../services/auth.service.js'
 
-export const requireAuth = (req: Request, res: Response, next: NextFunction): void => {
+export const requireAuth = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   // El panel manda: Authorization: Bearer <token>
   const [scheme, token] = (req.headers.authorization ?? '').split(' ');
+  if (scheme !== 'Bearer' || !token) throw new AppError(401, 'Token requerido');
 
-  if (scheme !== 'Bearer' || !token) {
-    res.status(401).json({ error: 'Token requerido' });
-    return;
-  }
-
-  try {
-    const { userId, role } = verifyToken(token);
-    res.locals.userId = userId;
-    res.locals.tokenRole = role;
-  } catch {
-    res.status(401).json({ error: 'Token inválido o vencido' });
-    return;
-  }
-
+  const { userId, role } = await checkSession(token);
+  res.locals.userId = userId;
+  res.locals.tokenRole = role;
   next();
 };

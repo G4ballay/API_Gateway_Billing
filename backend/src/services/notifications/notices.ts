@@ -98,3 +98,18 @@ export const notifyKeysRevoked = async (
     session
   );
 };
+
+// ---------- Contraseña cambiada ----------
+
+export const notifyPasswordChanged = (userId: Types.ObjectId, session: ClientSession): Promise<void> =>
+  notify(
+    [
+      {
+        userId,
+        type: 'password_changed',
+        title: 'Tu contraseña cambió',
+        body: 'Cerramos las sesiones que estaban abiertas. Si no fuiste vos, cambiala de nuevo cuanto antes.',
+      },
+    ],
+    session
+  );

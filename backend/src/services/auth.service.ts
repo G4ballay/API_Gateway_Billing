@@ -2,14 +2,14 @@ import bcrypt from 'bcryptjs';
 import mongoose from 'mongoose';
 import { AppError } from '../errors/AppError.js';
 import { IUser, UserModel } from '../models/User.js';
-import { generateToken } from '../utils/jwt.js';
+import { generateToken, TokenPayload, verifyToken } from '../utils/jwt.js';
 import { Profile } from '../validators/profile.validator.js';
 import { notifyWelcome } from './notifications/notices.js';
 import { toUserError } from './users.service.js';
 
 // Lo que recibe el panel al entrar, sea por registro o por login
 const openSession = (user: IUser) => ({
-  token: generateToken({ userId: String(user._id), email: user.email, role: user.role }),
+  token: generateToken({ userId: String(user._id), email: user.email, role: user.role, sessionVersion: user.sessionVersion }),
   user: { id: user._id, email: user.email, creditsBalance: user.creditsBalance },
 });
 
@@ -38,4 +38,20 @@ export const login = async (email: string, password: string) => {
     throw new AppError(401, 'Credenciales inválidas');
   }
   return openSession(user);
+};
+
+// El token está bien firmado, no venció, y la contraseña no cambió desde que se emitió
+export const checkSession = async (token: string): Promise<TokenPayload & { exp: number }> => {
+  const expired = new AppError(401, 'La sesión no es válida o venció');
+
+  let payload;
+  try {
+    payload = verifyToken(token);
+  } catch {
+    throw expired;
+  }
+
+  const user = await UserModel.findById(payload.userId).select('sessionVersion');
+  if (!user || user.sessionVersion !== payload.sessionVersion) throw expired;
+  return payload;
 };

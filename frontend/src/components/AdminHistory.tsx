@@ -3,8 +3,14 @@ import type { AdminActionPage } from '../types';
 import { fetchWithAuth } from '../services/api';
 import { Pagination } from './Pagination';
 
-const ACTION_LABEL = { create: 'Agregó', update: 'Modificó', disable: 'Deshabilitó', enable: 'Habilitó' };
-const ENTITY_LABEL = { service: 'el servicio', pack: 'el pack' };
+const ACTION_LABEL = {
+  create: 'Agregó',
+  update: 'Modificó',
+  disable: 'Deshabilitó',
+  enable: 'Habilitó',
+  reset_password: 'Cambió la contraseña de',
+};
+const ENTITY_LABEL = { service: 'el servicio', pack: 'el pack', user: 'la cuenta' };
 
 const FIELD_LABEL: Record<string, string> = {
   slug: 'Slug',

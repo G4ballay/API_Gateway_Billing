@@ -1,10 +1,15 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { DashboardPage } from './pages/DashboardPage';
 import { AdminPage } from './pages/AdminPage';
 import { fetchWithAuth } from './services/api';
 import { ProfileFields } from './components/ProfileFields';
 import type { ProfileData } from './types';
 import { NotificationBell } from './components/NotificactionBell';
+import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
+import { ResetPasswordPage } from './pages/ResetPasswordPage';
+
+// El mail lleva a http://localhost:5173/#reset=<token>
+const readResetToken = (): string | null => new URLSearchParams(window.location.hash.slice(1)).get('reset');
 
 export const App: React.FC = () => {
   const [token, setToken] = useState<string | null>(() => localStorage.getItem('token'));
@@ -14,11 +19,31 @@ export const App: React.FC = () => {
   const [profile, setProfile] = useState<ProfileData>({ username: '', firstName: '', lastName: '', dni: '' });
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-    const [isAdminView, setIsAdminView] = useState(false);
+  const [isAdminView, setIsAdminView] = useState(false);
+  const [isForgot, setIsForgot] = useState(false);
+  const [resetToken, setResetToken] = useState(readResetToken);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    // Saca el token de la barra de direcciones y del historial del navegador
+    const clearHash = () => window.history.replaceState(null, '', window.location.pathname);
+    if (readResetToken()) clearHash();
+
+    // Si el link se abre en una pestaña que ya tenía el panel, la página no se recarga: solo cambia el #
+    const handleHashChange = () => {
+      const newToken = readResetToken();
+      if (!newToken) return;
+      setResetToken(newToken);
+      clearHash();
+    };
+    window.addEventListener('hashchange', handleHashChange);
+    return () => window.removeEventListener('hashchange', handleHashChange);
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setNotice(null);
     setLoading(true);
 
     const endpoint = isRegistering ? '/auth/register' : '/auth/login';
@@ -44,6 +69,32 @@ export const App: React.FC = () => {
     setIsAdminView(false);
   };
 
+  const backToLogin = (message: string | null = null) => {
+    setResetToken(null);
+    setIsForgot(false);
+    setIsRegistering(false);
+    setError(null);
+    setNotice(message);
+  };
+
+  if (resetToken) {
+    return (
+      <ResetPasswordPage
+        key={resetToken} // otro link, otro formulario vacío
+        resetToken={resetToken}
+        onDone={(message) => {
+          handleLogout(); // la sesión de este navegador también quedó cerrada
+          backToLogin(message);
+        }}
+        onBack={() => backToLogin()}
+      />
+    );
+  }
+
+  if (!token && isForgot) {
+    return <ForgotPasswordPage onDone={backToLogin} onBack={() => backToLogin()} />;
+  }
+
   if (!token) {
     return (
       <div className="min-h-screen bg-slate-950 flex items-center justify-center p-4">
@@ -61,6 +112,12 @@ export const App: React.FC = () => {
             <div className="p-3 mb-4 bg-rose-500/10 border border-rose-500/20 text-rose-400 rounded-lg text-sm text-center">
               {error}
             </div>
+          )}
+
+          {notice && (
+            <p role="status" className="p-3 mb-4 bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 rounded-lg text-sm text-center">
+              {notice}
+            </p>
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -106,12 +163,22 @@ export const App: React.FC = () => {
             </button>
           </form>
 
-          <div className="mt-6 text-center">
+          <div className="mt-6 flex flex-col items-center gap-3">
+            {!isRegistering && (
+              <button
+                type="button"
+                onClick={() => setIsForgot(true)}
+                className="text-xs text-slate-400 hover:text-white transition-colors underline"
+              >
+                ¿Olvidaste tu contraseña?
+              </button>
+            )}
             <button
               type="button"
               onClick={() => {
                 setIsRegistering(!isRegistering);
                 setError(null);
+                setNotice(null);
               }}
               className="text-xs text-slate-400 hover:text-white transition-colors underline"
             >

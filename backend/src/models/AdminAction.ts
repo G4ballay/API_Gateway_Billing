@@ -9,8 +9,8 @@ export interface IChange {
 export interface IAdminAction extends Document {
   adminId: Types.ObjectId;
   adminEmail: string;
-  action: 'create' | 'update' | 'disable' | 'enable';
-  entity: 'service' | 'pack';
+  action: 'create' | 'update' | 'disable' | 'enable' | 'reset_password';
+  entity: 'service' | 'pack' | 'user';
   entityId: Types.ObjectId;
   entityName: string;
   changes: IChange[];
@@ -19,10 +19,10 @@ export interface IAdminAction extends Document {
 
 const AdminActionSchema = new Schema<IAdminAction>(
   {
-    adminId: { type: Schema.Types.ObjectId, ref: 'User', required: true }, // quién
+        adminId: { type: Schema.Types.ObjectId, ref: 'User' }, // quién
     adminEmail: { type: String, required: true }, // copiado: el que tenía en ese momento
-    action: { type: String, enum: ['create', 'update', 'disable', 'enable'], required: true }, // qué hizo
-    entity: { type: String, enum: ['service', 'pack'], required: true }, // sobre qué
+    action: { type: String, enum: ['create', 'update', 'disable', 'enable', 'reset_password'], required: true }, // qué hizo
+    entity: { type: String, enum: ['service', 'pack', 'user'], required: true }, // sobre qué
     entityId: { type: Schema.Types.ObjectId, required: true },
     entityName: { type: String, required: true }, // copiado, por si después lo renombran
     changes: [

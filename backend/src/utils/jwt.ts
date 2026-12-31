@@ -8,6 +8,7 @@ export interface TokenPayload {
   userId: string;
   email: string;
   role: 'user' | 'admin'
+  sessionVersion: number;
 }
 
 export const generateToken = (payload: TokenPayload): string => {
