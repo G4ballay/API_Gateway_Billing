@@ -1,9 +1,9 @@
 import { orders, PAYMENT_TTL_MINUTES } from '../config/payment.js';
 import { IPayment, PaymentModel } from '../models/Payment.js';
-import { closePayment } from '../utils/settlePayment.js';
-import { syncPayment } from '../utils/syncPayment.js';
-
-const EVERY_MS = process.env.PAYMENT_CLEANUP_INTERVAL_MINUTES ? Number(process.env.PAYMENT_CLEANUP_INTERVAL_MINUTES) * 60 * 1000 : 5 * 60 * 1000;
+import { closePayment } from '../services/payments/settlePayment.js';
+import { syncPayment } from '../services/payments/syncPayment.js';
+import { PAYMENT_CLEANUP_EVERY_MS } from '../config/jobs.js';
+import { startJob } from '../utils/startJob.js';
 
 const cleanupPayment = async (payment: IPayment): Promise<void> => {
   const paymentId = String(payment._id);
@@ -42,15 +42,5 @@ export const cleanupPayments = async (): Promise<void> => {
 };
 
 // Corre al arrancar y después cada 5 minutos
-export const startPaymentCleanup = (): void => {
-  const run = async (): Promise<void> => {
-    try {
-      await cleanupPayments();
-    } catch (error) {
-      console.error('Limpieza de pagos:', error instanceof Error ? error.message : error);
-    }
-    setTimeout(run, EVERY_MS); // recién al terminar, para que dos vueltas no se pisen
-  };
-
-  void run();
-};
+export const startPaymentCleanup = (): void =>
+  startJob('Limpieza de pagos', PAYMENT_CLEANUP_EVERY_MS, cleanupPayments);

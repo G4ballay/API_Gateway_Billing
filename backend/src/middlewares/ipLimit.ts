@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
-import { hitRateLimit } from '../utils/rateLimit.js';
+import { hitRateLimit } from '../services/rateLimit.service.js';
 
 // Fabrica un middleware: cada nombre tiene sus propios baldes en Redis
 const createIpLimit = (name: string, limit: number) => {

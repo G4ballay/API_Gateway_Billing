@@ -1,5 +1,5 @@
-import { orders } from '../config/payment.js';
-import { IPayment } from '../models/Payment.js';
+import { orders } from '../../config/payment.js';
+import { IPayment } from '../../models/Payment.js';
 import { approvePayment, closePayment  } from './settlePayment.js';
 
 // Le pregunta a Mercado Pago cómo está la order y actualiza nuestro pago.

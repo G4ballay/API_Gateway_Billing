@@ -4,6 +4,7 @@ import 'dotenv/config';
 import express from "express";
 import router from "./routes/index.js";
 import gatewayRoutes from "./routes/api/gatewayRoutes.js";
+import { errorHandler } from "./middlewares/errorHandler.js";
 
 const app = express();
 
@@ -25,5 +26,7 @@ app.use("/gateway", gatewayRoutes);
 app.use(express.json());
 
 app.use(router);
+
+app.use(errorHandler);
 
 export default app;

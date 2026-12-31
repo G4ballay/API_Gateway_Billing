@@ -1,7 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
-import { ApiKeyModel } from '../models/ApiKey.js';
-import { ServiceModel } from '../models/Service.js';
-import { hashApiKey } from '../utils/apiKey.js';
+import { AppError } from '../errors/AppError.js';
+import { authenticateKey } from '../services/apiKeys.service.js';
 
 export const requireApiKey = async (
   req: Request<{ slug: string }>,
@@ -9,38 +8,9 @@ export const requireApiKey = async (
   next: NextFunction
 ): Promise<void> => {
   const apiKey = req.get('x-api-key');
+  if (!apiKey) throw new AppError(401, 'Falta el header X-API-Key');
 
-  if (!apiKey) {
-    res.status(401).json({ error: 'Falta el header X-API-Key' });
-    return;
-  }
-
-  const key = await ApiKeyModel.findOne({
-    keyHash: hashApiKey(apiKey),
-    status: 'active',
-  });
-
-  if (!key) {
-    res.status(401).json({ error: 'API Key inválida o revocada' });
-    return;
-  }
-
-  if (key.serviceSlug !== req.params.slug) {
-    res.status(403).json({ error: 'Esta API Key no sirve para este servicio' });
-    return;
-  }
-
-  // Habilitado, o deshabilitado pero todavía dentro del plazo
-  const service = await ServiceModel.findOne({
-    slug: key.serviceSlug,
-    $or: [{ enabled: true }, { keysRevokeAt: { $gt: new Date() } }],
-  });
-
-  if (!service) {
-    res.status(404).json({ error: 'Servicio no disponible' });
-    return;
-  }
-
+  const { key, service } = await authenticateKey(apiKey, req.params.slug);
   res.locals.apiKey = key;
   res.locals.service = service;
   next();

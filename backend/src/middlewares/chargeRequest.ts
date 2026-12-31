@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
-import { chargeCredits } from '../utils/credits.js';
+import { chargeCredits } from '../services/credits.service.js';
 
 export const chargeRequest = async (
   _req: Request<{ slug: string }>,

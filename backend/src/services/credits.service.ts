@@ -1,6 +1,7 @@
-import mongoose, { Types } from 'mongoose';
-import { CreditUsageModel } from '../models/CreditUsage.js';
+import mongoose, { QueryFilter, Types } from 'mongoose';
+import { CreditUsageModel, ICreditUsage } from '../models/CreditUsage.js';
 import { UserModel } from '../models/User.js';
+import { paginate } from '../utils/paginate.js';
 
 interface Charge {
   userId: Types.ObjectId;
@@ -61,3 +62,9 @@ export const confirmCharge = async (usageId: Types.ObjectId): Promise<void> => {
     { $set: { status: 'charged' } }
   );
 };
+
+export const listUsage = (userId: string, filter: QueryFilter<ICreditUsage>, page: unknown) =>
+  paginate(CreditUsageModel, { ...filter, userId }, { // userId al final: cada uno ve solo lo suyo
+    page,
+    select: 'serviceSlug apiKeyId credits status createdAt',
+  });

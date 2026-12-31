@@ -1,8 +1,14 @@
 import mongoose, { Document, Model, QueryFilter, Types } from 'mongoose';
 import { AdminActionModel, IAdminAction } from '../models/AdminAction.js';
+import { paginate } from '../utils/paginate.js';
+
+export interface Admin {
+  id: Types.ObjectId;
+  email: string;
+}
 
 interface LogInfo {
-  admin: { id: Types.ObjectId; email: string };
+  admin: Admin;
   action: IAdminAction['action'];
   entity: IAdminAction['entity'];
 }
@@ -63,3 +69,5 @@ export const updateWithLog = <T extends Named>(
     await afterSave?.(saved, session);
     return saved;
   });
+
+export const listActions = (page: unknown) => paginate(AdminActionModel, {}, { page });

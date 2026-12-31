@@ -1,9 +1,9 @@
 import mongoose, { ClientSession, QueryFilter, Types } from 'mongoose';
-import { LOW_CREDITS, TIME_ZONE } from '../config/notifications.js';
-import { ApiKeyModel, IApiKey } from '../models/ApiKey.js';
-import { IService } from '../models/Service.js';
-import { UserModel } from '../models/User.js';
-import { notify } from './notify.js';
+import { LOW_CREDITS, TIME_ZONE } from '../../config/notifications.js';
+import { ApiKeyModel, IApiKey } from '../../models/ApiKey.js';
+import { IService } from '../../models/Service.js';
+import { UserModel } from '../../models/User.js';
+import { notify } from './notifications.service.js';
 
 const formatDate = (date: Date): string =>
   date.toLocaleString('es-AR', { timeZone: TIME_ZONE, dateStyle: 'long', timeStyle: 'short', hourCycle: 'h23' });

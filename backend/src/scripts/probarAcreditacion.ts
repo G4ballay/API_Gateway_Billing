@@ -3,7 +3,7 @@ import { randomUUID } from 'crypto';
 import mongoose from 'mongoose';
 import { PaymentModel } from '../models/Payment.js';
 import { UserModel } from '../models/User.js';
-import { approvePayment } from '../utils/settlePayment.js';
+import { approvePayment } from '../services/payments/settlePayment.js';
 
 const probar = async (): Promise<void> => {
   await mongoose.connect(process.env.MONGO_URI || '');

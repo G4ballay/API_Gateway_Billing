@@ -1,7 +1,7 @@
 import { Types } from 'mongoose';
 import { ABUSE_COOLDOWN_SECONDS, ABUSE_REJECTIONS, ABUSE_WINDOW_SECONDS } from '../config/notifications.js';
 import { redis } from '../config/redis.js';
-import { notify } from './notify.js';
+import { notify } from './notifications/notifications.service.js';
 
 interface Rejection {
   id: string; // key:<id> o user:<id>, el mismo que usa el balde

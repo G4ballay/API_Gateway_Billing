@@ -1,5 +1,5 @@
-import { MAIL_FROM, mailer } from '../config/email.js';
-import { INotification } from '../models/Notification.js';
+import { MAIL_FROM, mailer } from '../../config/email.js';
+import { INotification } from '../../models/Notification.js';
 
 const PANEL_URL = process.env.FRONTEND_URL || 'http://localhost:5173';
 

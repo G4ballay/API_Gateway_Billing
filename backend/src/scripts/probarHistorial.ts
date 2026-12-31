@@ -4,7 +4,7 @@ import mongoose, { Types } from 'mongoose';
 import { CreditUsageModel } from '../models/CreditUsage.js';
 import { UserModel } from '../models/User.js';
 import { cleanupUsage } from '../jobs/cleanupUsage.js';
-import { chargeCredits, confirmCharge, refundCredits } from '../utils/credits.js';
+import { chargeCredits, confirmCharge, refundCredits } from '../services/credits.service.js';
 
 const probar = async (): Promise<void> => {
   await mongoose.connect(process.env.MONGO_URI || '');

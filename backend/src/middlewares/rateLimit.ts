@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
-import { hitRateLimit } from '../utils/rateLimit.js';
-import { reportRejection } from '../utils/abuse.js';
+import { hitRateLimit } from '../services/rateLimit.service.js';
+import { reportRejection } from '../services/abuse.service.js';
 
 // Tope de la cuenta, sumando todas sus claves
 const USER_LIMIT_PER_MIN = Number(process.env.USER_RATE_LIMIT_PER_MIN) || 100;

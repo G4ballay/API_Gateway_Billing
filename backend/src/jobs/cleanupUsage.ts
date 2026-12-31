@@ -1,14 +1,11 @@
 import { Types } from 'mongoose';
+import { USAGE_CLEANUP_EVERY_MS, USAGE_STUCK_AFTER_MS } from '../config/jobs.js';
 import { CreditUsageModel } from '../models/CreditUsage.js';
-import { refundCredits } from '../utils/credits.js';
-
-const EVERY_MS = 60_000;
-
-// Tiene que ser mayor que lo que puede durar un pedido (10 s en el gateway)
-const STUCK_AFTER_MS = 60_000;
+import { refundCredits } from '../services/credits.service.js';
+import { startJob } from '../utils/startJob.js';
 
 export const cleanupUsage = async (): Promise<void> => {
-  const limit = new Date(Date.now() - STUCK_AFTER_MS);
+  const limit = new Date(Date.now() - USAGE_STUCK_AFTER_MS);
   const stuck = await CreditUsageModel.find({ status: 'pending', createdAt: { $lt: limit } });
 
   for (const usage of stuck) {
@@ -24,15 +21,4 @@ export const cleanupUsage = async (): Promise<void> => {
 };
 
 // Corre al arrancar y después cada minuto
-export const startUsageCleanup = (): void => {
-  const run = async (): Promise<void> => {
-    try {
-      await cleanupUsage();
-    } catch (error) {
-      console.error('Limpieza de cobros:', error instanceof Error ? error.message : error);
-    }
-    setTimeout(run, EVERY_MS); // recién al terminar, para que dos vueltas no se pisen
-  };
-
-  void run();
-};
+export const startUsageCleanup = (): void => startJob('Limpieza de cobros', USAGE_CLEANUP_EVERY_MS, cleanupUsage);
