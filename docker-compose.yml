@@ -16,5 +16,12 @@ services:
     ports:
       - "6379:6379"
 
+  mailpit:
+    image: axllent/mailpit
+    container_name: gateway_mailpit
+    ports:
+      - "1025:1025" # recibe los mails (SMTP)
+      - "8025:8025" # página para verlos
+
 volumes:
   mongo_data:

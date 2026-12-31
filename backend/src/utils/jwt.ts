@@ -15,6 +15,6 @@ export const generateToken = (payload: TokenPayload): string => {
   return jwt.sign(payload, JWT_SECRET, { expiresIn: Math.round(hours * 60 * 60) }); // en segundos
 };
 
-export const verifyToken = (token: string): TokenPayload => {
-  return jwt.verify(token, JWT_SECRET) as TokenPayload;
+export const verifyToken = (token: string): TokenPayload & { exp: number } => {
+  return jwt.verify(token, JWT_SECRET) as TokenPayload & { exp: number };
 };

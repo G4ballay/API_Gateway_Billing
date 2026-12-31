@@ -17,7 +17,7 @@ export const approvePayment = async (paymentId: string): Promise<boolean> => {
     // 2. Acredita, en la misma transacción
     const result = await UserModel.updateOne(
       { _id: payment.userId },
-      { $inc: { creditsBalance: payment.credits } },
+            { $inc: { creditsBalance: payment.credits }, $set: { lowCreditsNotified: false } },
       { session, timestamps: false }
     );
 

@@ -3,6 +3,8 @@ import bcrypt from 'bcryptjs';
 import { UserModel } from '../models/User.js';
 import { generateToken } from '../utils/jwt.js';
 import { duplicateMessage, parseProfile } from '../utils/profile.js';
+import mongoose from 'mongoose';
+import { notifyWelcome } from '../utils/notice.js';
 
 export const register = async (req: Request, res: Response): Promise<void> => {
   try {
@@ -22,10 +24,11 @@ export const register = async (req: Request, res: Response): Promise<void> => {
     const salt = await bcrypt.genSalt(10);
     const passwordHash = await bcrypt.hash(password, salt);
 
-    const newUser = await UserModel.create({
-      email,
-      passwordHash,
-      ...parsed.profile,
+    const newUser = await mongoose.connection.transaction(async (session) => {
+      const user = new UserModel({ email, passwordHash, ...parsed.profile });
+      await user.save({ session });
+      await notifyWelcome(user._id, user.creditsBalance, session);
+      return user;
     });
 
     const token = generateToken({

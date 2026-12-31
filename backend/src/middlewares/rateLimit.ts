@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { hitRateLimit } from '../utils/rateLimit.js';
+import { reportRejection } from '../utils/abuse.js';
 
 // Tope de la cuenta, sumando todas sus claves
 const USER_LIMIT_PER_MIN = Number(process.env.USER_RATE_LIMIT_PER_MIN) || 100;
@@ -13,14 +14,14 @@ export const rateLimit = async (
 
 // El orden importa: si la clave ya se pasó, el pedido no gasta cupo de la cuenta
   const checks = [
-    { id: `key:${apiKey.id}`, limit: apiKey.rateLimitPerMin, owner: 'esta API Key' },
-    { id: `user:${apiKey.userId}`, limit: USER_LIMIT_PER_MIN, owner: 'tu cuenta' },
-];
+    { id: `key:${apiKey.id}`, limit: apiKey.rateLimitPerMin, owner: 'esta API Key', subject: `tu clave "${apiKey.name}"` },
+    { id: `user:${apiKey.userId}`, limit: USER_LIMIT_PER_MIN, owner: 'tu cuenta', subject: 'tu cuenta' },
+  ];
 
 let lowest = Infinity;
 
   try {
-    for (const { id, limit, owner } of checks) {
+    for (const { id, limit, owner, subject } of checks) {
       const result = await hitRateLimit(id, limit);
 
       // Los headers informan el límite que está más cerca de agotarse
@@ -31,6 +32,9 @@ let lowest = Infinity;
       }
 
       if (!result.allowed) {
+        reportRejection({ id, userId: apiKey.userId, subject, limit }).catch((error) =>
+          console.error('Aviso de abuso:', error)
+        );
         res.set('Retry-After', String(result.retryAfter));
         res.status(429).json({
           error: `Superaste el límite de ${limit} pedidos por minuto de ${owner}`,

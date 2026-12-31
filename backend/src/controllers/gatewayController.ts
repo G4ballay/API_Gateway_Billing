@@ -1,11 +1,13 @@
 import { Request, Response } from 'express';
 import { confirmCharge, refundCredits } from '../utils/credits.js';
+import { LOW_CREDITS } from '../config/notifications.js';
+import { notifyLowCredits } from '../utils/notice.js';
 
 export const proxyRequest = async (
   req: Request<{ slug: string }>,
   res: Response
 ): Promise<void> => {
-  const { service, creditsBalance, usageId } = res.locals;
+  const { apiKey, service, creditsBalance, usageId } = res.locals;
 
   try {
     // req.url ya viene sin /gateway/<slug>: queda "/analizar?x=1"
@@ -24,6 +26,11 @@ export const proxyRequest = async (
     const body = Buffer.from(await upstream.arrayBuffer());
 
     await confirmCharge(usageId); // antes de responder: si falla, se reintegra
+
+    if (creditsBalance <= LOW_CREDITS) {
+      // Sin await: el cliente no espera por el aviso, y si falla recibe igual su respuesta
+      notifyLowCredits(apiKey.userId).catch((error) => console.error('Aviso de pocos créditos:', error));
+    }
 
     // Aviso estándar para el programa que nos llama: este servicio tiene fecha de cierre
     if (service.keysRevokeAt) res.set('Sunset', service.keysRevokeAt.toUTCString());

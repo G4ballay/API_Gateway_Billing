@@ -8,6 +8,7 @@ import { ServiceModel } from '../models/Service.js';
 import { createWithLog, updateWithLog } from '../utils/AdminActions.js';
 import { parsePack, parseService, parseSlug } from '../utils/AdminInput.js';
 import { paginate } from '../utils/paginate.js';
+import { notifyServiceDisabled } from '../utils/notice.js';
 
 // Corta acá los ids mal formados, para no repetir el control en cada función
 export const checkId = (_req: Request, res: Response, next: () => void, id: string): void => {
@@ -76,7 +77,8 @@ export const disableService = async (req: Request, res: Response): Promise<void>
     ServiceModel,
     { _id: req.params.id, enabled: true }, // si ya estaba deshabilitado, el plazo no se reinicia
     { enabled: false, keysRevokeAt: graceDeadline() },
-    { admin: res.locals.admin, action: 'disable', entity: 'service' }
+    { admin: res.locals.admin, action: 'disable', entity: 'service' },
+    notifyServiceDisabled
   );
 
   if (!service) {

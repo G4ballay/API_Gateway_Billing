@@ -4,6 +4,7 @@ import { AdminPage } from './pages/AdminPage';
 import { fetchWithAuth } from './services/api';
 import { ProfileFields } from './components/ProfileFields';
 import type { ProfileData } from './types';
+import { NotificationBell } from './components/NotificactionBell';
 
 export const App: React.FC = () => {
   const [token, setToken] = useState<string | null>(() => localStorage.getItem('token'));
@@ -126,12 +127,15 @@ export const App: React.FC = () => {
 
   return (
     <div className="relative">
-      <button
-        onClick={handleLogout}
-        className="fixed top-6 right-6 z-40 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium rounded-lg transition-colors border border-slate-700"
-      >
-        Cerrar Sesión
-      </button>
+        <div className="fixed top-6 right-6 z-40 flex items-center gap-3">
+          <NotificationBell />
+          <button
+            onClick={handleLogout}
+            className="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium rounded-lg transition-colors border border-slate-700"
+          >
+            Cerrar Sesión
+          </button>
+        </div>
       
       {isAdminView ? (
         <AdminPage onBack={() => setIsAdminView(false)} />

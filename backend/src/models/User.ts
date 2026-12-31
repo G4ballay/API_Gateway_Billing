@@ -8,6 +8,7 @@ export interface IUser extends Document {
   dni?: string;
   passwordHash: string;
   creditsBalance: number;
+  lowCreditsNotified: boolean;
   role: 'user' | 'admin';
   createdAt: Date;
   updatedAt: Date;
@@ -48,6 +49,10 @@ const UserSchema = new Schema<IUser>(
     creditsBalance: {
       type: Number,
       default: 100, // Les regalamos 100 créditos iniciales de prueba
+    },
+    lowCreditsNotified: {
+      type: Boolean,
+      default: false, // ya se avisó que quedan pocos créditos
     },
     role: {
       type: String,

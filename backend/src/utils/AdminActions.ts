@@ -52,9 +52,14 @@ export const updateWithLog = <T extends Named>(
   model: Model<T>,
   filter: QueryFilter<T>,
   values: Partial<T>,
-  log: LogInfo
+  log: LogInfo,
+  afterSave?: (doc: T, session: mongoose.ClientSession) => Promise<void> // corre en la misma transacción
 ): Promise<T | null> =>
   mongoose.connection.transaction(async (session) => {
     const doc = await model.findOne(filter).session(session);
-    return doc ? saveWithLog(doc as unknown as T, values, log, session) : null;
+    if (!doc) return null;
+
+    const saved = await saveWithLog(doc as unknown as T, values, log, session);
+    await afterSave?.(saved, session);
+    return saved;
   });

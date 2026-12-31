@@ -9,6 +9,7 @@ import paymentRoutes from "./api/paymentRoutes.js";
 import webhookRoutes from "./api/webhookRoutes.js";
 import usageRoutes from "./api/usageRoutes.js";
 import adminRoutes from "./api/adminRoutes.js";
+import notificationRoutes from "./api/notificationRoutes.js";
 
 const router = Router();
 
@@ -21,5 +22,6 @@ router.use("/payments", paymentRoutes);
 router.use("/webhooks", webhookRoutes);
 router.use("/usage", usageRoutes);
 router.use("/admin", adminRoutes);
+router.use("/notifications", notificationRoutes);
 
 export default router;

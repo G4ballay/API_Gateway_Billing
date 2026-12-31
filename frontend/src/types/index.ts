@@ -113,3 +113,20 @@ export interface AdminActionPage {
   totalPages: number;
   total: number;
 }
+
+export interface AppNotification {
+  _id: string;
+  type: 'welcome' | 'low_credits' | 'rate_limit' | 'service_disabled' | 'keys_revoked';
+  title: string;
+  body: string;
+  read: boolean;
+  createdAt: string;
+}
+
+export interface NotificationPage {
+  items: AppNotification[];
+  page: number;
+  totalPages: number;
+  total: number;
+  unread: number;
+}

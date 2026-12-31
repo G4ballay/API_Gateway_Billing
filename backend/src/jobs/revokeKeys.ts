@@ -1,32 +1,28 @@
+import mongoose from 'mongoose';
+import { KEY_REVOCATION_EVERY_MS } from '../config/jobs.js';
 import { ApiKeyModel } from '../models/ApiKey.js';
 import { ServiceModel } from '../models/Service.js';
-
-const EVERY_MS = 60_000;
+import { notifyKeysRevoked } from '../utils/notice.js';
+import { startJob } from '../utils/startJob.js';
 
 // Revoca las claves de los servicios deshabilitados cuyo plazo ya venció
 export const revokeExpiredKeys = async (): Promise<void> => {
   const expired = await ServiceModel.find({ enabled: false, keysRevokeAt: { $lte: new Date() } });
 
-  for (const { slug, keysRevokeAt } of expired) {
-    const { modifiedCount } = await ApiKeyModel.updateMany(
-      // Solo las creadas antes del plazo: si lo rehabilitan justo ahora, las nuevas no se tocan
-      { serviceSlug: slug, status: 'active', createdAt: { $lt: keysRevokeAt } },
-      { $set: { status: 'revoked' } }
-    );
-    if (modifiedCount > 0) console.log(`Servicio ${slug}: ${modifiedCount} claves revocadas por vencimiento`);
+  for (const service of expired) {
+    // Solo las creadas antes del plazo: si lo rehabilitan justo ahora, las nuevas no se tocan
+    const filter = {
+      serviceSlug: service.slug,
+      status: 'active' as const,
+      createdAt: { $lt: service.keysRevokeAt! },
+    };
+
+    await mongoose.connection.transaction(async (session) => {
+      await notifyKeysRevoked(service, filter, session);
+      await ApiKeyModel.updateMany(filter, { $set: { status: 'revoked' } }, { session });
+    });
   }
 };
 
-// Corre al arrancar y después cada minuto
-export const startKeyRevocation = (): void => {
-  const run = async (): Promise<void> => {
-    try {
-      await revokeExpiredKeys();
-    } catch (error) {
-      console.error('Revocación de claves:', error instanceof Error ? error.message : error);
-    }
-    setTimeout(run, EVERY_MS); // recién al terminar, para que dos vueltas no se pisen
-  };
-
-  void run();
-};
+export const startKeyRevocation = (): void =>
+  startJob('Revocación de claves', KEY_REVOCATION_EVERY_MS, revokeExpiredKeys);
