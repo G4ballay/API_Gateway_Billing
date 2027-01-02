@@ -1,5 +1,6 @@
 import { USAGE_STUCK_AFTER_MS } from '../config/jobs.js';
 import { logger } from '../config/logger.js';
+import { creditsMoved } from '../config/metrics.js';
 import { Charge, UsageFilter } from '../domain/credit-usage.js';
 import { repositories } from '../factories/repository.factory.js';
 
@@ -11,8 +12,8 @@ export class CreditService {
   ) {}
 
   // Devuelve el saldo nuevo y el id del registro, o null si no alcanzaba
-  charge(charge: Charge): Promise<{ balance: number; usageId: string } | null> {
-    return this.runInTransaction(async (tx) => {
+  async charge(charge: Charge): Promise<{ balance: number; usageId: string } | null> {
+    const result = await this.runInTransaction(async (tx) => {
       // 1. Descuenta, solo si alcanza
       const balance = await this.users.spendCredits(charge.userId, charge.credits, tx);
       if (balance === null) return null;
@@ -21,19 +22,26 @@ export class CreditService {
       const usage = await this.usages.create(charge, tx);
       return { balance, usageId: usage._id };
     });
+
+    // Después de la transacción: adentro se contaría de nuevo en cada reintento
+    if (result) creditsMoved.add(charge.credits, { service: charge.serviceSlug, type: 'cobrado' });
+    return result;
   }
 
   // Devuelve true si esta llamada reintegró, false si ya estaba resuelto
-  refund(usageId: string): Promise<boolean> {
-    return this.runInTransaction(async (tx) => {
+  async refund(usageId: string): Promise<boolean> {
+    const refunded = await this.runInTransaction(async (tx) => {
       // 1. Marca el registro, solo si todavía figura como cobrado
       const usage = await this.usages.markRefunded(usageId, tx);
-      if (!usage) return false;
+      if (!usage) return null;
 
       // 2. Devuelve lo que dice el registro, no el precio actual del servicio
       await this.users.refundCredits(usage.userId, usage.credits, tx);
-      return true;
+      return usage;
     });
+
+    if (refunded) creditsMoved.add(refunded.credits, { service: refunded.serviceSlug, type: 'reintegrado' });
+    return refunded !== null;
   }
 
   confirm(usageId: string): Promise<void> {

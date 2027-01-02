@@ -1,7 +1,9 @@
 import { logger } from '../config/logger.js';
+import { upstreamDuration } from '../config/metrics.js';
 import { LOW_CREDITS } from '../config/notifications.js';
 import { Service } from '../domain/service.js';
 import { UpstreamError } from '../errors/domain.errors.js';
+import { withSpan } from '../utils/span.utils.js';
 import { CreditService } from './credit.service.js';
 import { NotificationService } from './notification.service.js';
 
@@ -27,7 +29,9 @@ export class GatewayService {
   // El cobro ya está hecho: acá se confirma si el servicio respondió, o se reintegra si falló
   async forward(service: Service, charge: PaidRequest, request: GatewayRequest) {
     try {
-      const response = await this.call(service, request);
+      const response = await withSpan('llamar al servicio', { 'gateway.service': service.slug }, () =>
+        this.call(service, request)
+      );
       await this.credits.confirm(charge.usageId); // antes de responder: si falla, se reintegra
 
       if (charge.balance <= LOW_CREDITS) {
@@ -46,6 +50,7 @@ export class GatewayService {
   }
 
   private async call(service: Service, { method, path, contentType, body }: GatewayRequest) {
+    const start = performance.now();
     const upstream = await fetch(`${service.targetUrl}${path}`, {
       method,
       headers: { 'content-type': contentType ?? 'application/octet-stream' },
@@ -56,10 +61,13 @@ export class GatewayService {
 
     if (upstream.status >= 500) throw new Error(`El servicio respondió ${upstream.status}`);
 
+    const responseBody = Buffer.from(await upstream.arrayBuffer());
+    upstreamDuration.record((performance.now() - start) / 1000, { service: service.slug });
+
     return {
       status: upstream.status,
       contentType: upstream.headers.get('content-type') ?? 'application/octet-stream',
-      body: Buffer.from(await upstream.arrayBuffer()),
+      body: responseBody,
     };
   }
 }

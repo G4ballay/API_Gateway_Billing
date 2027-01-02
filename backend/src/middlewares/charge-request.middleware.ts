@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { CreditService } from '../services/credit.service.js';
+import { withSpan } from '../utils/span.utils.js';
 
 const creditService = new CreditService();
 
@@ -9,11 +10,23 @@ export const chargeRequest = async (
   next: NextFunction
 ): Promise<void> => {
   const { apiKey, service } = res.locals;
-  const charge = await creditService.charge({
-    userId: apiKey.userId,
-    apiKeyId: apiKey._id,
-    serviceSlug: service.slug,
-    credits: service.costPerCall,
+  
+  const attributes = {
+    'gateway.service': service.slug,
+    'gateway.user_id': apiKey.userId,
+    'gateway.api_key_id': apiKey._id,
+    'gateway.credits': service.costPerCall,
+  };
+
+  const charge = await withSpan('cobrar créditos', attributes, async (span) => {
+    const result = await creditService.charge({
+      userId: apiKey.userId,
+      apiKeyId: apiKey._id,
+      serviceSlug: service.slug,
+      credits: service.costPerCall,
+    });
+    span.setAttribute('gateway.charged', result !== null);
+    return result;
   });
 
   if (!charge) {
