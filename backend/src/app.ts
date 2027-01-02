@@ -5,6 +5,7 @@ import express from "express";
 import router from "./routes/index.js";
 import gatewayRoutes from "./routes/api/gateway.routes.js";
 import { errorHandler } from "./middlewares/error-handler.middleware.js";
+import { resourceNotFound } from "./middlewares/resource-not-found.middleware.js";
 
 const app = express();
 
@@ -27,6 +28,7 @@ app.use(express.json());
 
 app.use(router);
 
+app.use(resourceNotFound);
 app.use(errorHandler);
 
 export default app;
