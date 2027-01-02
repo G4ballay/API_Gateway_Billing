@@ -1,18 +1,7 @@
-import { Schema, model, Document, Types } from 'mongoose';
-import process from 'process';
+import { Schema, model } from 'mongoose';
+import { ApiKeyStatus } from '../../../enums/api-key-status.enum.js';
 
-export interface IApiKey extends Document {
-  userId: Types.ObjectId;
-  name: string;
-  serviceSlug: string;
-  keyPrefix: string;
-  keyHash: string;
-  status: 'active' | 'revoked';
-  rateLimitPerMin: number;
-  createdAt: Date;
-}
-
-const ApiKeySchema = new Schema<IApiKey>(
+const ApiKeySchema = new Schema(
   {
     userId: {
       type: Schema.Types.ObjectId,
@@ -42,8 +31,8 @@ const ApiKeySchema = new Schema<IApiKey>(
     },
     status: {
       type: String,
-      enum: ['active', 'revoked'],
-      default: 'active',
+      enum: Object.values(ApiKeyStatus),
+      default: ApiKeyStatus.ACTIVE,
     },
     rateLimitPerMin: {
       type: Number,
@@ -56,4 +45,4 @@ const ApiKeySchema = new Schema<IApiKey>(
 // Para revocar todas las claves activas de un servicio
 ApiKeySchema.index({ serviceSlug: 1, status: 1 });
 
-export const ApiKeyModel = model<IApiKey>('ApiKey', ApiKeySchema);
+export const ApiKeyModel = model('ApiKey', ApiKeySchema);

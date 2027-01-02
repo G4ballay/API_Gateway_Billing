@@ -1,15 +1,8 @@
-import { Schema, model, Document } from 'mongoose';
-
-export interface ICreditPack extends Document {
-  name: string;
-  credits: number;
-  amount: number;
-  enabled: boolean;
-}
+import { Schema, model } from 'mongoose';
 
 const integer = { validator: Number.isInteger, message: 'Tiene que ser un número entero' };
 
-const CreditPackSchema = new Schema<ICreditPack>(
+const CreditPackSchema = new Schema(
   {
     name: { type: String, required: true },
     credits: { type: Number, required: true, min: 1, validate: integer },
@@ -19,4 +12,4 @@ const CreditPackSchema = new Schema<ICreditPack>(
   { timestamps: true }
 );
 
-export const CreditPackModel = model<ICreditPack>('CreditPack', CreditPackSchema);
+export const CreditPackModel = model('CreditPack', CreditPackSchema);

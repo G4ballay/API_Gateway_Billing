@@ -1,21 +1,7 @@
-import { Schema, model, Document } from 'mongoose';
+import { Schema, model } from 'mongoose';
+import { Role } from '../../../enums/role.enum.js';
 
-export interface IUser extends Document {
-  email: string;
-  username?: string;
-  firstName?: string;
-  lastName?: string;
-  dni?: string;
-  passwordHash: string;
-  sessionVersion: number;
-  creditsBalance: number;
-  lowCreditsNotified: boolean;
-  role: 'user' | 'admin';
-  createdAt: Date;
-  updatedAt: Date;
-}
-
-const UserSchema = new Schema<IUser>(
+const UserSchema = new Schema(
   {
     email: {
       type: String,
@@ -61,11 +47,11 @@ const UserSchema = new Schema<IUser>(
     },
     role: {
       type: String,
-      enum: ['user', 'admin'],
-      default: 'user',
+      enum: Object.values(Role),
+      default: Role.USER,
     },
   },
   { timestamps: true }
 );
 
-export const UserModel = model<IUser>('User', UserSchema);
+export const UserModel = model('User', UserSchema);

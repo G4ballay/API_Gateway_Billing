@@ -1,11 +1,14 @@
 import { Request, Response, NextFunction } from 'express';
-import { hitRateLimit } from '../services/rate-limit.service.js';
+import { RateLimitService } from '../services/rate-limit.service.js';
+import { errorText } from '../utils/error.utils.js';
+
+const rateLimitService = new RateLimitService();
 
 // Fabrica un middleware: cada nombre tiene sus propios baldes en Redis
 const createIpLimit = (name: string, limit: number) => {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const result = await hitRateLimit(`ip:${name}:${req.ip}`, limit);
+      const result = await rateLimitService.hit(`ip:${name}:${req.ip}`, limit);
 
       if (!result.allowed) {
         res.set('Retry-After', String(result.retryAfter));
@@ -17,7 +20,7 @@ const createIpLimit = (name: string, limit: number) => {
       }
     } catch (error) {
       // Redis no responde: dejamos pasar, igual que en rateLimit
-      console.error('Límite por IP desactivado:', error instanceof Error ? error.message : error);
+      console.error('Límite por IP desactivado:', errorText(error));
     }
 
     next();

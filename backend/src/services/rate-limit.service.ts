@@ -53,23 +53,25 @@ const withTimeout = <T>(promise: Promise<T>): Promise<T> => {
   return Promise.race([promise, timeout]);
 };
 
-export const hitRateLimit = async (id: string, limit: number): Promise<RateLimitResult> => {
-  if (!redis.isReady) {
-    throw new Error('Redis desconectado'); // no esperar a que vuelva
+export class RateLimitService {
+  async hit(id: string, limit: number): Promise<RateLimitResult> {
+    if (!redis.isReady) {
+      throw new Error('Redis desconectado'); // no esperar a que vuelva
+    }
+
+    const perSecond = limit / 60;
+    const capacity = Math.max(1, Math.ceil(perSecond * BURST_SECONDS));
+
+    const reply = await withTimeout(
+      redis.eval(TOKEN_BUCKET, {
+        keys: [`bucket:${id}`],
+        arguments: [String(capacity), String(perSecond)],
+      })
+    );
+
+    // eval no sabe qué devuelve el script, así que se lo decimos nosotros
+    const [allowed, remaining, retryAfter] = reply as [number, number, number];
+
+    return { allowed: allowed === 1, remaining, retryAfter };
   }
-
-  const perSecond = limit / 60;
-  const capacity = Math.max(1, Math.ceil(perSecond * BURST_SECONDS));
-
-  const reply = await withTimeout(
-    redis.eval(TOKEN_BUCKET, {
-      keys: [`bucket:${id}`],
-      arguments: [String(capacity), String(perSecond)],
-    })
-  );
-
-  // eval no sabe qué devuelve el script, así que se lo decimos nosotros
-  const [allowed, remaining, retryAfter] = reply as [number, number, number];
-
-  return { allowed: allowed === 1, remaining, retryAfter };
-};
+}

@@ -1,4 +1,4 @@
-// Uso: npx tsx src/scripts/probarLimite.ts <clave1> <clave2> ... (todas de texto)
+// Uso: npx tsx src/scripts/probar-limite.ts <clave1> <clave2> ... (todas de texto)
 const claves = process.argv.slice(2);
 
 const pedir = async (_: unknown, i: number): Promise<number> => {

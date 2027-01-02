@@ -1,9 +1,10 @@
 import express, { Router } from 'express';
+import { GatewayController } from '../../controllers/gateway.controller.js';
 import { requireApiKey } from '../../middlewares/api-key.middleware.js';
 import { chargeRequest } from '../../middlewares/charge-request.middleware.js';
-import { proxyRequest } from '../../controllers/gateway.controller.js';
 import { rateLimit } from '../../middlewares/rate-limit.middleware.js';
 
+const controller = new GatewayController();
 const router = Router();
 
 router.use(
@@ -12,7 +13,7 @@ router.use(
   rateLimit, // 2. ¿le quedan pedidos a la clave y a la cuenta?
   express.raw({ type: () => true, limit: '100kb' }), // lee el cuerpo sin interpretarlo
   chargeRequest, // 3. cobra
-  proxyRequest // 4. reenvía al servicio
+  (req, res) => controller.proxy(req, res) // 4. reenvía al servicio
 );
 
 export default router;

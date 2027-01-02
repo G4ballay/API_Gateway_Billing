@@ -1,5 +1,5 @@
 import { ErrorRequestHandler } from 'express';
-import { AppError } from '../errors/domain.errors.js';
+import { DomainError } from '../errors/domain.errors.js';
 
 // Express lo reconoce como manejador de errores porque recibe 4 parámetros
 export const errorHandler: ErrorRequestHandler = (error, _req, res, next) => {
@@ -8,7 +8,7 @@ export const errorHandler: ErrorRequestHandler = (error, _req, res, next) => {
     return;
   }
 
-  if (error instanceof AppError) {
+  if (error instanceof DomainError) {
     res.status(error.status).json({ error: error.message });
     return;
   }

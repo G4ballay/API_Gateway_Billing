@@ -1,16 +1,6 @@
-import { Schema, model, Document } from 'mongoose';
+import { Schema, model } from 'mongoose';
 
-export interface IService extends Document {
-  slug: string;
-  name: string;
-  description: string;
-  targetUrl: string;
-  costPerCall: number;
-  enabled: boolean;
-  keysRevokeAt: Date | null;
-}
-
-const ServiceSchema = new Schema<IService>(
+const ServiceSchema = new Schema(
   {
     slug: { type: String, required: true, unique: true }, // aparece en la URL: /gateway/<slug>
     name: { type: String, required: true },
@@ -28,4 +18,4 @@ const ServiceSchema = new Schema<IService>(
   { timestamps: true }
 );
 
-export const ServiceModel = model<IService>('Service', ServiceSchema);
+export const ServiceModel = model('Service', ServiceSchema);

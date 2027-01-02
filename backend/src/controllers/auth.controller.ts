@@ -1,33 +1,39 @@
 import { Request, Response } from 'express';
-import * as auth from '../services/auth.service.js';
-import * as passwords from '../services/password.service.js';
-import { parseNewPassword, parseReset } from '../middlewares/validations/auth.validations.middleware.js';
-import { parseCredentials, parseEmail, parseProfile } from '../middlewares/validations/user.validations.middleware.js';
+import { matchedData } from 'express-validator';
+import { AuthService } from '../services/auth.service.js';
+import { PasswordService } from '../services/password.service.js';
+import { errorText } from '../utils/error.utils.js';
 
-export const register = async (req: Request, res: Response): Promise<void> => {
-  const { email, password } = parseCredentials(req.body);
-  const session = await auth.register(email, parseNewPassword(password), parseProfile(req.body));
-  res.status(201).json({ message: 'Usuario registrado exitosamente', ...session });
-};
+export class AuthController {
+  constructor(
+    private readonly authService = new AuthService(),
+    private readonly passwordService = new PasswordService()
+  ) {}
 
-export const login = async (req: Request, res: Response): Promise<void> => {
-  const { email, password } = parseCredentials(req.body);
-  res.json({ message: 'Login exitoso', ...(await auth.login(email, password)) });
-};
+  async register(req: Request, res: Response): Promise<void> {
+    const session = await this.authService.register(matchedData(req));
+    res.status(201).json({ message: 'Usuario registrado exitosamente', ...session });
+  }
 
-export const forgotPassword = (req: Request, res: Response): void => {
-  const email = parseEmail(req.body?.email);
+  async login(req: Request, res: Response): Promise<void> {
+    const { email, password } = matchedData(req);
+    res.json({ message: 'Login exitoso', ...(await this.authService.login(email, password)) });
+  }
 
-  // Sin await: si esperara, la demora del mail delataría qué emails tienen cuenta
-  passwords.requestReset(email).catch((error) => {
-    console.error('Contraseña olvidada:', error instanceof Error ? error.message : error);
-  });
+  forgotPassword(req: Request, res: Response): void {
+    const { email } = matchedData(req);
 
-  res.json({ message: 'Si hay una cuenta con ese email, te mandamos un link para elegir otra contraseña' });
-};
+    // Sin await: si esperara, la demora del mail delataría qué emails tienen cuenta
+    this.passwordService.requestReset(email).catch((error) => {
+      console.error('Contraseña olvidada:', errorText(error));
+    });
 
-export const resetPassword = async (req: Request, res: Response): Promise<void> => {
-  const { token, password } = parseReset(req.body);
-  await passwords.resetPassword(token, password);
-  res.json({ message: 'Contraseña cambiada. Ya podés iniciar sesión' });
-};
+    res.json({ message: 'Si hay una cuenta con ese email, te mandamos un link para elegir otra contraseña' });
+  }
+
+  async resetPassword(req: Request, res: Response): Promise<void> {
+    const { token, password } = matchedData(req);
+    await this.passwordService.resetPassword(token, password);
+    res.json({ message: 'Contraseña cambiada. Ya podés iniciar sesión' });
+  }
+}

@@ -1,31 +1,26 @@
-import { Model, QueryFilter } from 'mongoose';
+import { Model } from 'mongoose';
+import { Page } from '../../domain/page.js';
+import { toPlain } from './to-plain.js';
 
 const PAGE_SIZE = 10;
 
-interface PageOptions {
-  page?: unknown; // el número de página, tal como llega en req.query
-  select?: string; // qué campos devolver
-}
-
 // Del más nuevo al más viejo
 export const paginate = async <T>(
-  model: Model<T>,
-  filter: QueryFilter<T>,
-  { page, select = '' }: PageOptions = {}
-) => {
+  model: Model<any>,
+  filter: Record<string, unknown>,
+  requested: number, // tal como llegó en la URL: puede ser NaN, negativo o enorme
+  select = '' // qué campos devolver
+): Promise<Page<T>> => {
   const total = await model.countDocuments(filter);
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const page = Math.min(Math.max(requested || 1, 1), totalPages); // siempre entre 1 y la última
 
-  // Entre 1 y la última: "abc", -3 o 999 no rompen nada
-  const requested = Math.trunc(Number(page)) || 1;
-  const current = Math.min(Math.max(requested, 1), totalPages);
-
-  const items = await model
+  const docs = await model
     .find(filter)
     .select(select)
     .sort({ _id: -1 })
-    .skip((current - 1) * PAGE_SIZE) // saltea las páginas anteriores
+    .skip((page - 1) * PAGE_SIZE) // saltea las páginas anteriores
     .limit(PAGE_SIZE);
 
-  return { items, page: current, totalPages, total };
+  return { items: docs.map((doc) => toPlain<T>(doc)), page, totalPages, total };
 };

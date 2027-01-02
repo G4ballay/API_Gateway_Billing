@@ -1,47 +1,30 @@
-import bcrypt from 'bcryptjs';
-import { AppError } from '../errors/domain.errors.js';
-import { UserModel } from '../repositories/mongo/models/user.model.js';
-import { Profile } from '../middlewares/validations/user.validations.middleware.js';
+import { Profile, PublicUser } from '../domain/user.js';
+import { ForbiddenError, NotFoundError } from '../errors/domain.errors.js';
+import { repositories } from '../factories/repository.factory.js';
 
-const PROFILE_FIELDS = 'email username firstName lastName dni creditsBalance role updatedAt';
+export class UserService {
+  constructor(private readonly users = repositories.user) {}
 
-// Si MongoDB rechazó la escritura por un índice único, dice qué dato estaba repetido
-export const toUserError = (error: any): unknown => {
-  if (error?.code !== 11000) return error;
-  return new AppError(
-    409,
-    error.keyPattern?.username
-      ? 'Ese nombre de usuario ya está en uso'
-      : 'Ya existe una cuenta con ese email'
-  );
-};
-
-export const getProfile = async (userId: string) => {
-  const user = await UserModel.findById(userId).select(PROFILE_FIELDS);
-  if (!user) throw new AppError(404, 'Usuario no encontrado');
-  return user;
-};
-
-export const updateProfile = async (
-  userId: string,
-  profile: Profile,
-  email: string,
-  currentPassword: string
-) => {
-  const user = await UserModel.findById(userId);
-  if (!user) throw new AppError(404, 'Usuario no encontrado');
-
-  // El email es la llave de la cuenta: cambiarlo exige la contraseña
-  if (email !== user.email && !(await bcrypt.compare(currentPassword, user.passwordHash))) {
-    throw new AppError(403, 'La contraseña actual no es correcta');
+  async getProfile(userId: string): Promise<PublicUser> {
+    const user = await this.users.findPublic(userId);
+    if (!user) throw new NotFoundError('Usuario no encontrado');
+    return user;
   }
 
-  user.set({ ...profile, email });
-  try {
-    await user.save(); // escribe solo los campos que cambiaron
-  } catch (error) {
-    throw toUserError(error);
-  }
+  async updateProfile(
+    userId: string,
+    profile: Profile & { email: string },
+    currentPassword: string
+  ): Promise<PublicUser> {
+    const user = await this.users.findById(userId);
+    if (!user) throw new NotFoundError('Usuario no encontrado');
 
-  return getProfile(userId); // sin passwordHash
-};
+    // El email es la llave de la cuenta: cambiarlo exige la contraseña
+    if (profile.email !== user.email && !(await user.comparePassword(currentPassword))) {
+      throw new ForbiddenError('La contraseña actual no es correcta');
+    }
+
+    await this.users.updateProfile(userId, profile);
+    return this.getProfile(userId); // sin passwordHash
+  }
+}

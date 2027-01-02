@@ -1,15 +1,17 @@
 import { Request, Response } from 'express';
-import * as users from '../services/user.service.js';
-import { parseEmail, parseProfile } from '../middlewares/validations/user.validations.middleware.js';
+import { matchedData } from 'express-validator';
+import { Profile } from '../domain/user.js';
+import { UserService } from '../services/user.service.js';
 
-export const getMe = async (_req: Request, res: Response): Promise<void> => {
-  res.json(await users.getProfile(res.locals.userId));
-};
+export class UserController {
+  constructor(private readonly userService = new UserService()) {}
 
-export const updateMe = async (req: Request, res: Response): Promise<void> => {
-  const profile = parseProfile(req.body);
-  const email = parseEmail(req.body.email);
-  const currentPassword = String(req.body.currentPassword ?? '');
+  async getMe(_req: Request, res: Response): Promise<void> {
+    res.json(await this.userService.getProfile(res.locals.userId));
+  }
 
-  res.json(await users.updateProfile(res.locals.userId, profile, email, currentPassword));
-};
+  async updateMe(req: Request, res: Response): Promise<void> {
+    const { currentPassword, ...profile } = matchedData<Profile & { email: string; currentPassword: string }>(req);
+    res.json(await this.userService.updateProfile(res.locals.userId, profile, currentPassword));
+  }
+}

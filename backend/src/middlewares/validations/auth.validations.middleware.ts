@@ -1,17 +1,29 @@
-import { AppError } from '../../errors/domain.errors.js';
+import { body } from 'express-validator';
+import { validateEmail, validateProfile } from './user.validations.middleware.js';
+import { validateText } from './common.validations.middleware.js';
+
+const CREDENTIALS_REQUIRED = 'Email y contraseña requeridos';
+
+// Una contraseña no lleva trim: los espacios también cuentan
+const validatePassword = () =>
+  body('password').isString().withMessage(CREDENTIALS_REQUIRED).bail().notEmpty().withMessage(CREDENTIALS_REQUIRED);
 
 // Para contraseñas nuevas. El login no la usa: quien ya tiene una más corta tiene que poder entrar
-export const parseNewPassword = (value: unknown): string => {
-  if (typeof value !== 'string' || value.length < 8) {
-    throw new AppError(400, 'La contraseña lleva al menos 8 caracteres');
-  }
-  // bcrypt ignora todo lo que pase de 72 bytes
-  if (Buffer.byteLength(value) > 72) throw new AppError(400, 'La contraseña es demasiado larga');
-  return value;
-};
+const validateNewPassword = () =>
+  body('password')
+    .custom((value) => typeof value === 'string' && value.length >= 8)
+    .withMessage('La contraseña lleva al menos 8 caracteres')
+    .bail()
+    .custom((value) => Buffer.byteLength(value) <= 72) // bcrypt ignora todo lo que pase de 72 bytes
+    .withMessage('La contraseña es demasiado larga');
 
-export const parseReset = (body: any): { token: string; password: string } => {
-  const token = body?.token;
-  if (typeof token !== 'string' || !token) throw new AppError(400, 'Falta el token del link');
-  return { token, password: parseNewPassword(body.password) };
-};
+export const validateLogin = () => [validateText('email', CREDENTIALS_REQUIRED), validatePassword()];
+
+export const validateRegister = () => [...validateLogin(), validateNewPassword(), ...validateProfile()];
+
+export const validateForgotPassword = () => [validateEmail()];
+
+export const validateResetPassword = () => [
+  validateText('token', 'Falta el token del link'),
+  validateNewPassword(),
+];

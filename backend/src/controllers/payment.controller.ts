@@ -1,24 +1,32 @@
 import { Request, Response } from 'express';
-import { isValidObjectId } from 'mongoose';
-import * as catalog from '../services/catalog.service.js';
-import * as payments from '../services/payment.service.js';
+import { matchedData } from 'express-validator';
+import { CatalogService } from '../services/catalog.service.js';
+import { PaymentService } from '../services/payment.service.js';
+import { isId } from '../utils/id.utils.js';
 
-export const listPacks = async (_req: Request, res: Response): Promise<void> => {
-  res.json(await catalog.listPacks());
-};
+export class PaymentController {
+  constructor(
+    private readonly paymentService = new PaymentService(),
+    private readonly catalogService = new CatalogService()
+  ) {}
 
-export const createPayment = async (req: Request, res: Response): Promise<void> => {
-  res.status(201).json(await payments.createPayment(res.locals.userId, req.body?.packId));
-};
+  async listPacks(_req: Request, res: Response): Promise<void> {
+    res.json(await this.catalogService.listPacks());
+  }
 
-export const getPayment = async (req: Request<{ id: string }>, res: Response): Promise<void> => {
-  res.json(await payments.getPayment(res.locals.userId, req.params.id));
-};
+  async create(req: Request, res: Response): Promise<void> {
+    res.status(201).json(await this.paymentService.create(res.locals.userId, matchedData(req).packId));
+  }
 
-// Mercado Pago devuelve acá a la persona, y nosotros la mandamos al panel
-export const returnToPanel = (req: Request<{ id: string }>, res: Response): void => {
-  const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
-  const { id } = req.params;
+  async get(req: Request<{ id: string }>, res: Response): Promise<void> {
+    res.json(await this.paymentService.get(res.locals.userId, req.params.id));
+  }
 
-  res.redirect(303, isValidObjectId(id) ? `${frontendUrl}/?payment=${id}` : frontendUrl);
-};
+  // Mercado Pago devuelve acá a la persona, y nosotros la mandamos al panel
+  returnToPanel(req: Request<{ id: string }>, res: Response): void {
+    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
+    const { id } = req.params;
+
+    res.redirect(303, isId(id) ? `${frontendUrl}/?payment=${id}` : frontendUrl);
+  }
+}

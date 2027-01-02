@@ -1,9 +1,10 @@
 import { Router } from 'express';
-import { listServices } from '../../controllers/service.controller.js';
+import { ServiceController } from '../../controllers/service.controller.js';
 import { requireAuth } from '../../middlewares/auth.middleware.js';
 
+const controller = new ServiceController();
 const router = Router();
 
-router.get('/', requireAuth, listServices);
+router.get('/', requireAuth, (req, res) => controller.list(req, res));
 
 export default router;

@@ -1,16 +1,7 @@
-import { Schema, model, Document, Types } from 'mongoose';
+import { Schema, model } from 'mongoose';
+import { PaymentStatus } from '../../../enums/payment-status.enum.js';
 
-export interface IPayment extends Document {
-  userId: Types.ObjectId;
-  packId: string;
-  credits: number;
-  amount: number;
-  status: 'pending' | 'approved' | 'rejected' | 'expired';
-  orderId?: string;
-  createdAt: Date;
-}
-
-const PaymentSchema = new Schema<IPayment>(
+const PaymentSchema = new Schema(
   {
     userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     packId: { type: String, required: true },
@@ -18,8 +9,8 @@ const PaymentSchema = new Schema<IPayment>(
     amount: { type: Number, required: true }, // en centavos
     status: {
       type: String,
-      enum: ['pending', 'approved', 'rejected', 'expired'],
-      default: 'pending',
+      enum: Object.values(PaymentStatus),
+      default: PaymentStatus.PENDING,
     },
     orderId: { type: String, index: true }, // el id de la order en Mercado Pago
   },
@@ -32,8 +23,8 @@ PaymentSchema.index(
   { updatedAt: 1 }, // updatedAt cambia cuando el pago pasa a expired
   {
     expireAfterSeconds: process.env.EXPIRED_KEEP_DAYS ? parseInt(process.env.EXPIRED_KEEP_DAYS) * 24 * 60 * 60 : undefined,
-    partialFilterExpression: { status: 'expired' },
+    partialFilterExpression: { status: PaymentStatus.EXPIRED },
   }
 );
 
-export const PaymentModel = model<IPayment>('Payment', PaymentSchema);
+export const PaymentModel = model('Payment', PaymentSchema);

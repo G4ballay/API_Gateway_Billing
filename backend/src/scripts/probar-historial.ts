@@ -3,8 +3,9 @@ import { randomUUID } from 'crypto';
 import mongoose, { Types } from 'mongoose';
 import { CreditUsageModel } from '../repositories/mongo/models/credit-usage.model.js';
 import { UserModel } from '../repositories/mongo/models/user.model.js';
-import { cleanupUsage } from '../jobs/cleanupUsage.js';
-import { chargeCredits, confirmCharge, refundCredits } from '../services/credit.service.js';
+import { CreditService } from '../services/credit.service.js';
+
+const credits = new CreditService();
 
 const probar = async (): Promise<void> => {
   await mongoose.connect(process.env.MONGO_URI || '');
@@ -21,9 +22,9 @@ const probar = async (): Promise<void> => {
     // 20 pedidos a la vez de 1 crédito: solo alcanza para 10
     const cobros = await Promise.all(
       Array.from({ length: 20 }, () =>
-        chargeCredits({
-          userId: user._id as Types.ObjectId,
-          apiKeyId: new Types.ObjectId(),
+        credits.charge({
+          userId: user.id,
+          apiKeyId: new Types.ObjectId().toString(),
           serviceSlug: 'texto',
           credits: 1,
         })
@@ -35,16 +36,16 @@ const probar = async (): Promise<void> => {
 
     // El mismo cobro reintegrado cinco veces a la vez: vale una sola
     const usageId = cobrados[0]!.usageId;
-    const reintegros = await Promise.all(Array.from({ length: 5 }, () => refundCredits(usageId)));
+    const reintegros = await Promise.all(Array.from({ length: 5 }, () => credits.refund(usageId)));
     console.log('Reintegros:', reintegros.filter(Boolean).length, 'de 5 | saldo:', await saldo());
     
     // Uno confirmado y uno colgado, los dos de hace una hora: solo vuelve el colgado
-    await confirmCharge(cobrados[1]!.usageId);
+    await credits.confirm(cobrados[1]!.usageId);
     await CreditUsageModel.collection.updateMany(
-      { _id: { $in: [cobrados[1]!.usageId, cobrados[2]!.usageId] } },
+      { _id: { $in: [cobrados[1]!, cobrados[2]!].map((cobro) => new Types.ObjectId(cobro.usageId)) } },
       { $set: { createdAt: new Date(Date.now() - 3_600_000) } }
     );
-    await cleanupUsage();
+    await credits.refundStuck();
     console.log('Después de la limpieza | saldo:', await saldo());
   } finally {
     await CreditUsageModel.deleteMany({ userId: user._id });

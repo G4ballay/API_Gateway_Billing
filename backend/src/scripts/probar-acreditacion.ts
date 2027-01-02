@@ -3,7 +3,9 @@ import { randomUUID } from 'crypto';
 import mongoose from 'mongoose';
 import { PaymentModel } from '../repositories/mongo/models/payment.model.js';
 import { UserModel } from '../repositories/mongo/models/user.model.js';
-import { approvePayment } from '../services/payments/settlePayment.js';
+import { PaymentService } from '../services/payment.service.js';
+
+const payments = new PaymentService();
 
 const probar = async (): Promise<void> => {
   await mongoose.connect(process.env.MONGO_URI || '');
@@ -24,7 +26,7 @@ const probar = async (): Promise<void> => {
   try {
     // Como si llegaran diez avisos del mismo pago a la vez
     const resultados = await Promise.all(
-      Array.from({ length: 10 }, () => approvePayment(payment.id))
+      Array.from({ length: 10 }, () => payments.approve(payment.id))
     );
     const saldo = (await UserModel.findById(user._id))?.creditsBalance;
 

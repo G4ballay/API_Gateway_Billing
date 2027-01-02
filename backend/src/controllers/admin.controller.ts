@@ -1,64 +1,66 @@
 import { Request, Response } from 'express';
-import { isValidObjectId } from 'mongoose';
-import { AppError } from '../errors/domain.errors.js';
-import * as adminLog from '../services/admin-log.service.js';
-import * as catalog from '../services/catalog.service.js';
-import { parsePack, parseService, parseSlug } from '../middlewares/validations/admin.validations.middleware.js';
+import { matchedData } from 'express-validator';
+import { PackInput } from '../domain/credit-pack.js';
+import { ServiceInput } from '../domain/service.js';
+import { AdminLogService } from '../services/admin-log.service.js';
+import { CatalogService } from '../services/catalog.service.js';
 
-// Corta acá los ids mal formados, para no repetir el control en cada función
-export const checkId = (_req: Request, _res: Response, next: () => void, id: string): void => {
-  if (!isValidObjectId(id)) throw new AppError(404, 'No encontrado');
-  next();
-};
+type WithId = Request<{ id: string }>;
 
-// ---------- Servicios ----------
+// El id de la URL no es uno de los campos que se guardan: solo se lee el cuerpo
+const bodyOf = <T extends object>(req: Request<any>): T => matchedData<T>(req, { locations: ['body'] });
 
-export const listAllServices = async (_req: Request, res: Response): Promise<void> => {
-  res.json(await catalog.listAllServices());
-};
+export class AdminController {
+  constructor(
+    private readonly catalogService = new CatalogService(),
+    private readonly adminLogService = new AdminLogService()
+  ) {}
 
-export const createService = async (req: Request, res: Response): Promise<void> => {
-  const slug = parseSlug(req.body?.slug);
-  res.status(201).json(await catalog.createService(res.locals.admin, slug, parseService(req.body)));
-};
+  // ---------- Servicios ----------
 
-export const updateService = async (req: Request<{ id: string }>, res: Response): Promise<void> => {
-  // El slug no se lee: las claves apuntan a él
-  res.json(await catalog.updateService(res.locals.admin, req.params.id, parseService(req.body)));
-};
+  async listServices(_req: Request, res: Response): Promise<void> {
+    res.json(await this.catalogService.listAllServices());
+  }
 
-export const disableService = async (req: Request<{ id: string }>, res: Response): Promise<void> => {
-  res.json(await catalog.disableService(res.locals.admin, req.params.id));
-};
+  async createService(req: Request, res: Response): Promise<void> {
+    const values = bodyOf<ServiceInput & { slug: string }>(req);
+    res.status(201).json(await this.catalogService.createService(res.locals.admin, values));
+  }
 
-export const enableService = async (req: Request<{ id: string }>, res: Response): Promise<void> => {
-  res.json(await catalog.enableService(res.locals.admin, req.params.id));
-};
+  async updateService(req: WithId, res: Response): Promise<void> {
+    const values = bodyOf<ServiceInput>(req);
+    res.json(await this.catalogService.updateService(res.locals.admin, req.params.id, values));
+  }
 
-// ---------- Packs ----------
+  async disableService(req: WithId, res: Response): Promise<void> {
+    res.json(await this.catalogService.disableService(res.locals.admin, req.params.id));
+  }
 
-export const listAllPacks = async (_req: Request, res: Response): Promise<void> => {
-  res.json(await catalog.listAllPacks());
-};
+  async enableService(req: WithId, res: Response): Promise<void> {
+    res.json(await this.catalogService.enableService(res.locals.admin, req.params.id));
+  }
 
-export const createPack = async (req: Request, res: Response): Promise<void> => {
-  res.status(201).json(await catalog.createPack(res.locals.admin, parsePack(req.body)));
-};
+  // ---------- Packs ----------
 
-export const updatePack = async (req: Request<{ id: string }>, res: Response): Promise<void> => {
-  res.json(await catalog.updatePack(res.locals.admin, req.params.id, parsePack(req.body)));
-};
+  async listPacks(_req: Request, res: Response): Promise<void> {
+    res.json(await this.catalogService.listAllPacks());
+  }
 
-export const enablePack = async (req: Request<{ id: string }>, res: Response): Promise<void> => {
-  res.json(await catalog.setPackEnabled(res.locals.admin, req.params.id, true));
-};
+  async createPack(req: Request, res: Response): Promise<void> {
+    res.status(201).json(await this.catalogService.createPack(res.locals.admin, bodyOf<PackInput>(req)));
+  }
 
-export const disablePack = async (req: Request<{ id: string }>, res: Response): Promise<void> => {
-  res.json(await catalog.setPackEnabled(res.locals.admin, req.params.id, false));
-};
+  async updatePack(req: WithId, res: Response): Promise<void> {
+    res.json(await this.catalogService.updatePack(res.locals.admin, req.params.id, bodyOf<PackInput>(req)));
+  }
 
-// ---------- Historial ----------
+  async setPackEnabled(req: WithId, res: Response, enabled: boolean): Promise<void> {
+    res.json(await this.catalogService.setPackEnabled(res.locals.admin, req.params.id, enabled));
+  }
 
-export const listActions = async (req: Request, res: Response): Promise<void> => {
-  res.json(await adminLog.listActions(req.query.page));
-};
+  // ---------- Historial ----------
+
+  async listActions(req: Request, res: Response): Promise<void> {
+    res.json(await this.adminLogService.list(matchedData(req).page));
+  }
+}

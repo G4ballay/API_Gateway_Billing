@@ -1,5 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
-import { chargeCredits } from '../services/credit.service.js';
+import { CreditService } from '../services/credit.service.js';
+
+const creditService = new CreditService();
 
 export const chargeRequest = async (
   _req: Request<{ slug: string }>,
@@ -7,7 +9,7 @@ export const chargeRequest = async (
   next: NextFunction
 ): Promise<void> => {
   const { apiKey, service } = res.locals;
-  const charge = await chargeCredits({
+  const charge = await creditService.charge({
     userId: apiKey.userId,
     apiKeyId: apiKey._id,
     serviceSlug: service.slug,

@@ -1,14 +1,6 @@
-import { Schema, model, Document, Types } from 'mongoose';
+import { Schema, model } from 'mongoose';
 
-export interface IPasswordReset extends Document {
-  userId: Types.ObjectId;
-  email: string;
-  tokenHash: string;
-  requestedAt: Date;
-  expiresAt: Date;
-}
-
-const PasswordResetSchema = new Schema<IPasswordReset>({
+const PasswordResetSchema = new Schema({
   userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, unique: true }, // un solo link vivo por cuenta
   email: { type: String, required: true }, // a dónde se mandó
   tokenHash: { type: String, required: true, unique: true }, // el token completo solo viaja en el mail
@@ -19,4 +11,4 @@ const PasswordResetSchema = new Schema<IPasswordReset>({
 // MongoDB borra solo cada documento cuando pasa su expiresAt
 PasswordResetSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
-export const PasswordResetModel = model<IPasswordReset>('PasswordReset', PasswordResetSchema);
+export const PasswordResetModel = model('PasswordReset', PasswordResetSchema);

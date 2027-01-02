@@ -1,16 +1,21 @@
 import { Request, Response } from 'express';
-import * as notifications from '../services/notification.service.js';
+import { matchedData } from 'express-validator';
+import { NotificationService } from '../services/notification.service.js';
 
-export const listNotifications = async (req: Request, res: Response): Promise<void> => {
-  res.json(await notifications.listNotifications(res.locals.userId, req.query.page));
-};
+export class NotificationController {
+  constructor(private readonly notificationService = new NotificationService()) {}
 
-export const markAsRead = async (req: Request<{ id: string }>, res: Response): Promise<void> => {
-  await notifications.markAsRead(res.locals.userId, req.params.id);
-  res.json({ message: 'Notificación leída' });
-};
+  async list(req: Request, res: Response): Promise<void> {
+    res.json(await this.notificationService.list(res.locals.userId, matchedData(req).page));
+  }
 
-export const markAllAsRead = async (_req: Request, res: Response): Promise<void> => {
-  await notifications.markAllAsRead(res.locals.userId);
-  res.json({ message: 'Notificaciones leídas' });
-};
+  async markAsRead(req: Request<{ id: string }>, res: Response): Promise<void> {
+    await this.notificationService.markAsRead(res.locals.userId, req.params.id);
+    res.json({ message: 'Notificación leída' });
+  }
+
+  async markAllAsRead(_req: Request, res: Response): Promise<void> {
+    await this.notificationService.markAllAsRead(res.locals.userId);
+    res.json({ message: 'Notificaciones leídas' });
+  }
+}

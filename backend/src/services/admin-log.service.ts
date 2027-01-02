@@ -1,73 +1,42 @@
-import mongoose, { Document, Model, QueryFilter, Types } from 'mongoose';
-import { AdminActionModel, IAdminAction } from '../repositories/mongo/models/admin-action.model.js';
-import { paginate } from '../repositories/mongo/paginate.js';
+import { Admin, AdminAction, changesBetween } from '../domain/admin-action.js';
+import { Page } from '../domain/page.js';
+import { AdminActionType, AdminEntity } from '../enums/admin-action.enum.js';
+import { repositories } from '../factories/repository.factory.js';
+import { Transaction } from '../repositories/interfaces/transaction.interface.js';
 
-export interface Admin {
-  id: Types.ObjectId;
-  email: string;
-}
-
-interface LogInfo {
+interface Entry<T> {
   admin: Admin;
-  action: IAdminAction['action'];
-  entity: IAdminAction['entity'];
+  action: AdminActionType;
+  entity: AdminEntity;
+  before: T | null; // null cuando es un alta
+  after: T;
+  values: Partial<T>; // lo que se pidió cambiar
 }
 
-type Named = Document & { name: string };
+export class AdminLogService {
+  constructor(private readonly adminActions = repositories.adminAction) {}
 
-// Aplica los valores, y guarda el documento y su registro en la misma transacción
-const saveWithLog = async <T extends Named>(
-  doc: T,
-  values: Partial<T>,
-  log: LogInfo,
-  session: mongoose.ClientSession
-): Promise<T> => {
-  const before = doc.isNew ? {} : doc.toObject();
-  doc.set(values);
+  // Va siempre en la misma transacción que el cambio que anota
+  async record<T extends { _id: string; name: string }>(entry: Entry<T>, tx: Transaction): Promise<void> {
+    const { admin, action, entity, before, after, values } = entry;
+    const changes = changesBetween(before, values);
+    if (changes.length === 0) return; // apretó Guardar sin tocar nada
 
-  // Mongoose sabe qué campos cambiaron de verdad
-  const changes = doc.modifiedPaths().map((field) => ({
-    field,
-    from: (before as Record<string, unknown>)[field],
-    to: doc.get(field),
-  }));
+    await this.adminActions.create(
+      {
+        adminId: admin.id,
+        adminEmail: admin.email,
+        action,
+        entity,
+        entityId: after._id,
+        entityName: after.name,
+        changes,
+      },
+      tx
+    );
+  }
 
-  if (changes.length === 0) return doc; // apretó Guardar sin tocar nada
-
-  await doc.save({ session });
-  await new AdminActionModel({
-    adminId: log.admin.id,
-    adminEmail: log.admin.email,
-    action: log.action,
-    entity: log.entity,
-    entityId: doc._id,
-    entityName: doc.name,
-    changes,
-  }).save({ session });
-
-  return doc;
-};
-
-export const createWithLog = <T extends Named>(model: Model<T>, values: Partial<T>, log: LogInfo): Promise<T> =>
-  mongoose.connection.transaction((session) =>
-    saveWithLog(new model() as unknown as T, values, log, session)
-  );
-
-// Devuelve null si ningún documento cumple el filtro
-export const updateWithLog = <T extends Named>(
-  model: Model<T>,
-  filter: QueryFilter<T>,
-  values: Partial<T>,
-  log: LogInfo,
-  afterSave?: (doc: T, session: mongoose.ClientSession) => Promise<void> // corre en la misma transacción
-): Promise<T | null> =>
-  mongoose.connection.transaction(async (session) => {
-    const doc = await model.findOne(filter).session(session);
-    if (!doc) return null;
-
-    const saved = await saveWithLog(doc as unknown as T, values, log, session);
-    await afterSave?.(saved, session);
-    return saved;
-  });
-
-export const listActions = (page: unknown) => paginate(AdminActionModel, {}, { page });
+  list(page: number): Promise<Page<AdminAction>> {
+    return this.adminActions.findPage(page);
+  }
+}

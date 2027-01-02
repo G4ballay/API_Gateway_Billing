@@ -1,99 +1,127 @@
 import { graceDeadline } from '../config/service-grace.js';
-import { AppError } from '../errors/domain.errors.js';
-import { CreditPackModel } from '../repositories/mongo/models/credit-pack.model.js';
-import { ServiceModel } from '../repositories/mongo/models/service.model.js';
-import { PackInput, ServiceInput } from '../middlewares/validations/admin.validations.middleware.js';
-import { Admin, createWithLog, updateWithLog } from './admin-log.service.js';
-import { revokeExpiredKeys } from './api-key.service.js';
-import { notifyServiceDisabled } from '../factories/notice.factory.js';
+import { Admin } from '../domain/admin-action.js';
+import { CreditPack, PackInput } from '../domain/credit-pack.js';
+import { Service, ServiceInput } from '../domain/service.js';
+import { AdminActionType, AdminEntity } from '../enums/admin-action.enum.js';
+import { ConflictError, NotFoundError } from '../errors/domain.errors.js';
+import { repositories } from '../factories/repository.factory.js';
+import { AdminLogService } from './admin-log.service.js';
+import { ApiKeyService } from './api-key.service.js';
+import { NotificationService } from './notification.service.js';
 
-// ---------- Lo que ve cualquier usuario ----------
+export class CatalogService {
+  constructor(
+    private readonly services = repositories.service,
+    private readonly packs = repositories.creditPack,
+    private readonly runInTransaction = repositories.runInTransaction,
+    private readonly adminLog = new AdminLogService(),
+    private readonly apiKeys = new ApiKeyService(),
+    private readonly notifications = new NotificationService()
+  ) {}
 
-export const listServices = () =>
-  ServiceModel.find({ enabled: true })
-    .select('slug name description costPerCall') // targetUrl queda afuera
-    .sort({ name: 1 });
+  // ---------- Lo que ve cualquier usuario ----------
 
-export const listPacks = () =>
-  CreditPackModel.find({ enabled: true }).select('name credits amount').sort({ amount: 1 });
-
-// ---------- Servicios, para el administrador ----------
-
-export const listAllServices = () => ServiceModel.find().sort({ name: 1 }); // también los deshabilitados
-
-export const createService = async (admin: Admin, slug: string, values: ServiceInput) => {
-  try {
-    return await createWithLog(ServiceModel, { slug, ...values }, { admin, action: 'create', entity: 'service' });
-  } catch (error: any) {
-    if (error?.code !== 11000) throw error;
-    throw new AppError(409, 'Ya existe un servicio con ese slug');
+  listServices() {
+    return this.services.findEnabled();
   }
-};
 
-export const updateService = async (admin: Admin, id: string, values: ServiceInput) => {
-  const service = await updateWithLog(ServiceModel, { _id: id }, values, {
-    admin,
-    action: 'update',
-    entity: 'service',
-  });
+  listPacks() {
+    return this.packs.findEnabled();
+  }
 
-  if (!service) throw new AppError(404, 'Servicio no encontrado');
-  return service;
-};
+  // ---------- Servicios, para el administrador ----------
 
-export const disableService = async (admin: Admin, id: string) => {
-  const service = await updateWithLog(
-    ServiceModel,
-    { _id: id, enabled: true }, // si ya estaba deshabilitado, el plazo no se reinicia
-    { enabled: false, keysRevokeAt: graceDeadline() },
-    { admin, action: 'disable', entity: 'service' },
-    notifyServiceDisabled
-  );
+  listAllServices() {
+    return this.services.findAll(); // también los deshabilitados
+  }
 
-  if (!service) throw new AppError(409, 'El servicio no existe o ya está deshabilitado');
-  return service;
-};
+  createService(admin: Admin, values: ServiceInput & { slug: string }): Promise<Service> {
+    return this.runInTransaction(async (tx) => {
+      const after = await this.services.create(values, tx);
+      await this.adminLog.record(
+        { admin, action: AdminActionType.CREATE, entity: AdminEntity.SERVICE, before: null, after, values },
+        tx
+      );
+      return after;
+    });
+  }
 
-export const enableService = async (admin: Admin, id: string) => {
-  await revokeExpiredKeys(); // que las vencidas no revivan si el job todavía no pasó
+  async updateService(admin: Admin, id: string, values: ServiceInput): Promise<Service> {
+    const service = await this.changeService(admin, AdminActionType.UPDATE, id, values);
+    if (!service) throw new NotFoundError('Servicio no encontrado');
+    return service;
+  }
 
-  const service = await updateWithLog(
-    ServiceModel,
-    { _id: id, enabled: false },
-    { enabled: true, keysRevokeAt: null },
-    { admin, action: 'enable', entity: 'service' }
-  );
+  async disableService(admin: Admin, id: string): Promise<Service> {
+    const values = { enabled: false, keysRevokeAt: graceDeadline() };
+    const service = await this.changeService(admin, AdminActionType.DISABLE, id, values);
+    if (!service) throw new ConflictError('El servicio no existe o ya está deshabilitado');
+    return service;
+  }
 
-  if (!service) throw new AppError(409, 'El servicio no existe o ya está habilitado');
-  return service;
-};
+  async enableService(admin: Admin, id: string): Promise<Service> {
+    await this.apiKeys.revokeExpired(); // que las vencidas no revivan si el job todavía no pasó
 
-// ---------- Packs, para el administrador ----------
+    const values = { enabled: true, keysRevokeAt: null };
+    const service = await this.changeService(admin, AdminActionType.ENABLE, id, values);
+    if (!service) throw new ConflictError('El servicio no existe o ya está habilitado');
+    return service;
+  }
 
-export const listAllPacks = () => CreditPackModel.find().sort({ amount: 1 });
+  // El cambio, su registro y los avisos se guardan juntos
+  private changeService(admin: Admin, action: AdminActionType, id: string, values: Partial<Service>) {
+    // Si ya estaba deshabilitado, no se deshabilita de nuevo: reiniciaría el plazo
+    const onlyIf = values.enabled === undefined ? undefined : { enabled: !values.enabled };
 
-export const createPack = (admin: Admin, values: PackInput) =>
-  createWithLog(CreditPackModel, values, { admin, action: 'create', entity: 'pack' });
+    return this.runInTransaction(async (tx) => {
+      const updated = await this.services.update(id, values, tx, onlyIf);
+      if (!updated) return null;
 
-export const updatePack = async (admin: Admin, id: string, values: PackInput) => {
-  const pack = await updateWithLog(CreditPackModel, { _id: id }, values, {
-    admin,
-    action: 'update',
-    entity: 'pack',
-  });
+      await this.adminLog.record({ admin, action, entity: AdminEntity.SERVICE, ...updated, values }, tx);
+      if (action === AdminActionType.DISABLE) await this.notifications.notifyServiceDisabled(updated.after, tx);
+      return updated.after;
+    });
+  }
 
-  if (!pack) throw new AppError(404, 'Pack no encontrado');
-  return pack;
-};
+  // ---------- Packs, para el administrador ----------
 
-export const setPackEnabled = async (admin: Admin, id: string, enabled: boolean) => {
-  const pack = await updateWithLog(
-    CreditPackModel,
-    { _id: id, enabled: !enabled },
-    { enabled },
-    { admin, action: enabled ? 'enable' : 'disable', entity: 'pack' }
-  );
+  listAllPacks() {
+    return this.packs.findAll();
+  }
 
-  if (!pack) throw new AppError(409, `El pack no existe o ya está ${enabled ? 'habilitado' : 'deshabilitado'}`);
-  return pack;
-};
+  createPack(admin: Admin, values: PackInput): Promise<CreditPack> {
+    return this.runInTransaction(async (tx) => {
+      const after = await this.packs.create(values, tx);
+      await this.adminLog.record(
+        { admin, action: AdminActionType.CREATE, entity: AdminEntity.PACK, before: null, after, values },
+        tx
+      );
+      return after;
+    });
+  }
+
+  async updatePack(admin: Admin, id: string, values: PackInput): Promise<CreditPack> {
+    const pack = await this.changePack(admin, AdminActionType.UPDATE, id, values);
+    if (!pack) throw new NotFoundError('Pack no encontrado');
+    return pack;
+  }
+
+  async setPackEnabled(admin: Admin, id: string, enabled: boolean): Promise<CreditPack> {
+    const action = enabled ? AdminActionType.ENABLE : AdminActionType.DISABLE;
+    const pack = await this.changePack(admin, action, id, { enabled });
+    if (!pack) throw new ConflictError(`El pack no existe o ya está ${enabled ? 'habilitado' : 'deshabilitado'}`);
+    return pack;
+  }
+
+  private changePack(admin: Admin, action: AdminActionType, id: string, values: Partial<CreditPack>) {
+    const onlyIf = values.enabled === undefined ? undefined : { enabled: !values.enabled };
+
+    return this.runInTransaction(async (tx) => {
+      const updated = await this.packs.update(id, values, tx, onlyIf);
+      if (!updated) return null;
+
+      await this.adminLog.record({ admin, action, entity: AdminEntity.PACK, ...updated, values }, tx);
+      return updated.after;
+    });
+  }
+}

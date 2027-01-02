@@ -1,30 +1,12 @@
 import http from 'http';
 import { Server } from 'socket.io';
-import { NotificationModel } from '../repositories/mongo/models/notification.model.js';
-import { verifyToken } from '../utils/jwt.utils.js';
-import { checkSession } from '../services/auth.service.js';
+import { repositories } from '../factories/repository.factory.js';
+import { AuthService } from '../services/auth.service.js';
 
-const RETRY_MS = 5000;
-
-const roomOf = (userId: unknown): string => `user:${userId}`;
-
-// MongoDB nos cuenta cada aviso que se guarda, sin importar qué parte del código lo guardó
-const watchNotifications = (io: Server): void => {
-  const stream = NotificationModel.watch([{ $match: { operationType: 'insert' } }]);
-
-  stream.on('change', (change) => {
-    if (change.operationType !== 'insert') return;
-    io.to(roomOf(change.fullDocument.userId)).emit('notification');
-  });
-
-  stream.on('error', (error) => {
-    console.error('Avisos en vivo:', error.message);
-    stream.close().catch(() => {});
-    setTimeout(() => watchNotifications(io), RETRY_MS);
-  });
-};
+const roomOf = (userId: string): string => `user:${userId}`;
 
 export const startSocket = (server: http.Server): void => {
+  const authService = new AuthService();
   const io = new Server(server, {
     cors: { origin: process.env.FRONTEND_URL || 'http://localhost:5173' },
   });
@@ -32,7 +14,7 @@ export const startSocket = (server: http.Server): void => {
   // Corre una vez por conexión, como requireAuth en un pedido
   io.use(async (socket, next) => {
     try {
-      const { userId, exp } = await checkSession(String(socket.handshake.auth.token));
+      const { userId, exp } = await authService.checkSession(String(socket.handshake.auth.token));
       socket.data = { userId, exp };
       next();
     } catch {
@@ -49,5 +31,6 @@ export const startSocket = (server: http.Server): void => {
     socket.on('disconnect', () => clearTimeout(timer));
   });
 
-  watchNotifications(io);
+  // Cada aviso que se guarda llega a las pestañas de su dueño
+  repositories.notification.onCreated((userId) => io.to(roomOf(userId)).emit('notification'));
 };

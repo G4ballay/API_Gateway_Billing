@@ -1,76 +1,67 @@
-import mongoose, { isValidObjectId } from 'mongoose';
-import { AppError } from '../errors/domain.errors.js';
-import { ApiKeyModel } from '../repositories/mongo/models/api-key.model.js';
-import { ServiceModel } from '../repositories/mongo/models/service.model.js';
+import { ApiKey } from '../domain/api-key.js';
+import { Service } from '../domain/service.js';
+import { ApiKeyStatus } from '../enums/api-key-status.enum.js';
+import { ForbiddenError, InvalidOperationError, NotFoundError, UnauthorizedError } from '../errors/domain.errors.js';
+import { repositories } from '../factories/repository.factory.js';
 import { generateApiKey, hashApiKey } from '../utils/api-key.utils.js';
-import { notifyKeysRevoked } from '../factories/notice.factory.js';
+import { NotificationService } from './notification.service.js';
 
-export const createKey = async (userId: string, name: string, serviceSlug: string) => {
-  const service = await ServiceModel.findOne({ slug: serviceSlug, enabled: true });
-  if (!service) throw new AppError(400, 'Elegí un servicio válido');
+export class ApiKeyService {
+  constructor(
+    private readonly apiKeys = repositories.apiKey,
+    private readonly services = repositories.service,
+    private readonly runInTransaction = repositories.runInTransaction,
+    private readonly notifications = new NotificationService()
+  ) {}
 
-  const { apiKey, keyPrefix, keyHash } = generateApiKey();
-  const key = await ApiKeyModel.create({ userId, name, serviceSlug: service.slug, keyPrefix, keyHash });
+  async create(userId: string, name: string, serviceSlug: string): Promise<{ apiKey: string; key: ApiKey }> {
+    const service = await this.services.findBySlug(serviceSlug);
+    if (!service?.enabled) throw new InvalidOperationError('Elegí un servicio válido');
 
-  return { apiKey, key }; // apiKey: única vez que sale completa
-};
+    const { apiKey, keyPrefix, keyHash } = generateApiKey();
+    const key = await this.apiKeys.create({ userId, name, serviceSlug: service.slug, keyPrefix, keyHash });
 
-export const listKeys = async (userId: string) => {
-  const keys = await ApiKeyModel.find({ userId })
-    .select('name serviceSlug keyPrefix status rateLimitPerMin createdAt')
-    .sort({ createdAt: -1 });
-
-  // Servicios deshabilitados que todavía tienen un plazo corriendo
-  const closing = await ServiceModel.find({ enabled: false, keysRevokeAt: { $ne: null } })
-    .select('slug keysRevokeAt');
-  const deadlines = new Map(closing.map((service) => [service.slug, service.keysRevokeAt]));
-
-  return keys.map((key) => ({
-    ...key.toObject(),
-    revokesAt: key.status === 'active' ? deadlines.get(key.serviceSlug) ?? null : null,
-  }));
-};
-
-export const revokeKey = async (userId: string, id: string): Promise<void> => {
-  // Se busca por id Y por dueño en la misma consulta
-  const key = isValidObjectId(id)
-    ? await ApiKeyModel.findOneAndUpdate({ _id: id, userId }, { status: 'revoked' })
-    : null;
-
-  if (!key) throw new AppError(404, 'API Key no encontrada');
-};
-
-// La usa el gateway: devuelve la clave y su servicio, o lanza el motivo del rechazo
-export const authenticateKey = async (apiKey: string, slug: string) => {
-  const key = await ApiKeyModel.findOne({ keyHash: hashApiKey(apiKey), status: 'active' });
-  if (!key) throw new AppError(401, 'API Key inválida o revocada');
-  if (key.serviceSlug !== slug) throw new AppError(403, 'Esta API Key no sirve para este servicio');
-
-  // Habilitado, o deshabilitado pero todavía dentro del plazo
-  const service = await ServiceModel.findOne({
-    slug: key.serviceSlug,
-    $or: [{ enabled: true }, { keysRevokeAt: { $gt: new Date() } }],
-  });
-  if (!service) throw new AppError(404, 'Servicio no disponible');
-
-  return { key, service };
-};
-
-// Revoca las claves de los servicios deshabilitados cuyo plazo ya venció
-export const revokeExpiredKeys = async (): Promise<void> => {
-  const expired = await ServiceModel.find({ enabled: false, keysRevokeAt: { $lte: new Date() } });
-
-  for (const service of expired) {
-    // Solo las creadas antes del plazo: si lo rehabilitan justo ahora, las nuevas no se tocan
-    const filter = {
-      serviceSlug: service.slug,
-      status: 'active' as const,
-      createdAt: { $lt: service.keysRevokeAt! },
-    };
-
-    await mongoose.connection.transaction(async (session) => {
-      await notifyKeysRevoked(service, filter, session);
-      await ApiKeyModel.updateMany(filter, { $set: { status: 'revoked' } }, { session });
-    });
+    return { apiKey, key }; // apiKey: única vez que sale completa
   }
-};
+
+  async list(userId: string): Promise<(ApiKey & { revokesAt: Date | null })[]> {
+    const keys = await this.apiKeys.findByUser(userId);
+
+    // Servicios deshabilitados que todavía tienen un plazo corriendo
+    const closing = await this.services.findClosing();
+    const deadlines = new Map(closing.map((service) => [service.slug, service.keysRevokeAt]));
+
+    return keys.map((key) => ({
+      ...key,
+      revokesAt: key.status === ApiKeyStatus.ACTIVE ? deadlines.get(key.serviceSlug) ?? null : null,
+    }));
+  }
+
+  async revoke(userId: string, id: string): Promise<void> {
+    const revoked = await this.apiKeys.revoke(id, userId);
+    if (!revoked) throw new NotFoundError('API Key no encontrada');
+  }
+
+  // La usa el gateway: devuelve la clave y su servicio, o lanza el motivo del rechazo
+  async authenticate(apiKey: string, slug: string): Promise<{ key: ApiKey; service: Service }> {
+    const key = await this.apiKeys.findActiveByHash(hashApiKey(apiKey));
+    if (!key) throw new UnauthorizedError('API Key inválida o revocada');
+    if (key.serviceSlug !== slug) throw new ForbiddenError('Esta API Key no sirve para este servicio');
+
+    const service = await this.services.findBySlug(slug);
+    if (!service?.acceptsCalls()) throw new NotFoundError('Servicio no disponible');
+
+    return { key, service };
+  }
+
+  // Revoca las claves de los servicios deshabilitados cuyo plazo ya venció
+  async revokeExpired(): Promise<void> {
+    for (const service of await this.services.findExpired()) {
+      await this.runInTransaction(async (tx) => {
+        await this.notifications.notifyKeysRevoked(service, tx);
+        // Solo las creadas antes del plazo: si lo rehabilitan justo ahora, las nuevas no se tocan
+        await this.apiKeys.revokeByService(service.slug, tx, service.keysRevokeAt!);
+      });
+    }
+  }
+}

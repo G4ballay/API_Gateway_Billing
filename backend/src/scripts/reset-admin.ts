@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import mongoose from 'mongoose';
 import os from 'os';
-import { resetAdminPassword } from '../services/password.service.js';
+import { PasswordService } from '../services/password.service.js';
 
 // Uso: npm run reset-admin -- tu@email.com
 const resetAdmin = async (): Promise<void> => {
@@ -9,7 +9,7 @@ const resetAdmin = async (): Promise<void> => {
   if (!email) throw new Error('Falta el email: npm run reset-admin -- tu@email.com');
 
   await mongoose.connect(process.env.MONGO_URI || '');
-  const password = await resetAdminPassword(email, `consola (${os.userInfo().username})`);
+  const password = await new PasswordService().resetAdminPassword(email, `consola (${os.userInfo().username})`);
   await mongoose.disconnect();
 
   console.log(`Contraseña nueva de ${email}: ${password}`);
