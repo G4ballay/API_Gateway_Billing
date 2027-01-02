@@ -1,57 +1,72 @@
 import bcrypt from 'bcryptjs';
-import mongoose from 'mongoose';
-import { AppError } from '../errors/AppError.js';
-import { IUser, UserModel } from '../models/User.js';
-import { generateToken, TokenPayload, verifyToken } from '../utils/jwt.js';
-import { Profile } from '../validators/profile.validator.js';
-import { notifyWelcome } from './notifications/notices.js';
-import { toUserError } from './users.service.js';
+import { Admin } from '../domain/admin-action.js';
+import { User } from '../domain/user.js';
+import { Role } from '../enums/role.enum.js';
+import { ForbiddenError, UnauthorizedError } from '../errors/domain.errors.js';
+import { NoticeFactory } from '../factories/notice.factory.js';
+import { repositories } from '../factories/repository.factory.js';
+import { NewUser } from '../repositories/interfaces/user.repository.interface.js';
+import { generateToken, TokenPayload, verifyToken } from '../utils/jwt.utils.js';
+import { NotificationService } from './notification.service.js';
 
-// Lo que recibe el panel al entrar, sea por registro o por login
-const openSession = (user: IUser) => ({
-  token: generateToken({ userId: String(user._id), email: user.email, role: user.role, sessionVersion: user.sessionVersion }),
-  user: { id: user._id, email: user.email, creditsBalance: user.creditsBalance },
-});
+export class AuthService {
+  constructor(
+    private readonly users = repositories.user,
+    private readonly runInTransaction = repositories.runInTransaction,
+    private readonly notifications = new NotificationService()
+  ) {}
 
-export const register = async (email: string, password: string, profile: Profile) => {
-  const passwordHash = await bcrypt.hash(password, 10);
+  async register({ password, ...data }: Omit<NewUser, 'passwordHash'> & { password: string }) {
+    const passwordHash = await bcrypt.hash(password, 10); // lento a propósito: va antes de abrir la transacción
 
-  try {
     // La cuenta y su bienvenida se guardan juntas, o no se guarda ninguna
-    const user = await mongoose.connection.transaction(async (session) => {
-      const newUser = new UserModel({ email, passwordHash, ...profile });
-      await newUser.save({ session });
-      await notifyWelcome(newUser._id, newUser.creditsBalance, session);
+    const user = await this.runInTransaction(async (tx) => {
+      const newUser = await this.users.create({ ...data, passwordHash }, tx);
+      await this.notifications.notify([NoticeFactory.welcome(newUser._id, newUser.creditsBalance)], tx);
       return newUser;
     });
-    return openSession(user);
-  } catch (error) {
-    throw toUserError(error);
-  }
-};
-
-export const login = async (email: string, password: string) => {
-  const user = await UserModel.findOne({ email });
-
-  // El mismo mensaje en los dos casos, para no revelar qué emails tienen cuenta
-  if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
-    throw new AppError(401, 'Credenciales inválidas');
-  }
-  return openSession(user);
-};
-
-// El token está bien firmado, no venció, y la contraseña no cambió desde que se emitió
-export const checkSession = async (token: string): Promise<TokenPayload & { exp: number }> => {
-  const expired = new AppError(401, 'La sesión no es válida o venció');
-
-  let payload;
-  try {
-    payload = verifyToken(token);
-  } catch {
-    throw expired;
+    return this.openSession(user);
   }
 
-  const user = await UserModel.findById(payload.userId).select('sessionVersion');
-  if (!user || user.sessionVersion !== payload.sessionVersion) throw expired;
-  return payload;
-};
+  async login(email: string, password: string) {
+    const user = await this.users.findByEmail(email);
+
+    // El mismo mensaje en los dos casos, para no revelar qué emails tienen cuenta
+    if (!user || !(await user.comparePassword(password))) {
+      throw new UnauthorizedError('Credenciales inválidas');
+    }
+    return this.openSession(user);
+  }
+
+  // El token está bien firmado, no venció, y la contraseña no cambió desde que se emitió
+  async checkSession(token: string): Promise<TokenPayload & { exp: number }> {
+    const expired = new UnauthorizedError('La sesión no es válida o venció');
+
+    let payload;
+    try {
+      payload = verifyToken(token);
+    } catch {
+      throw expired;
+    }
+
+    const user = await this.users.findById(payload.userId);
+    if (!user || user.sessionVersion !== payload.sessionVersion) throw expired;
+    return payload;
+  }
+
+  // Se consulta la base en cada pedido: el rol puede cambiar antes de que venza el token
+  async checkAdmin(userId: string, tokenRole: Role): Promise<Admin> {
+    const user = await this.users.findById(userId);
+    if (user?.role !== Role.ADMIN) throw new ForbiddenError('Necesitás ser administrador');
+    if (tokenRole !== Role.ADMIN) throw new UnauthorizedError('Volvé a iniciar sesión para administrar');
+    return { id: user._id, email: user.email };
+  }
+
+  // Lo que recibe el panel al entrar, sea por registro o por login
+  private openSession({ _id, email, role, sessionVersion, creditsBalance }: User) {
+    return {
+      token: generateToken({ userId: _id, email, role, sessionVersion }),
+      user: { id: _id, email, creditsBalance },
+    };
+  }
+}

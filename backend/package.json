@@ -6,10 +6,10 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
-    "start": "node dist/server.ts",
-    "seed": "tsx src/scripts/seedServices.ts",
-    "make-admin": "tsx src/scripts/makeAdmin.ts",
-    "reset-admin": "tsx src/scripts/resetAdmin.ts"
+    "start": "node dist/server.js",
+    "seed": "tsx src/scripts/seed-services.ts",
+    "make-admin": "tsx src/scripts/make-admin.ts",
+    "reset-admin": "tsx src/scripts/reset-admin.ts"
   },
   "keywords": [],
   "author": "",
@@ -20,6 +20,7 @@
     "cors": "^2.8.6",
     "dotenv": "^18.0.6",
     "express": "^5.2.1",
+    "express-validator": "^7.3.2",
     "jsonwebtoken": "^9.0.3",
     "mercadopago": "^3.7.0",
     "mongoose": "^9.11.0",
