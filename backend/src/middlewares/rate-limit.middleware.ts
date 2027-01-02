@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import { AbuseService } from '../services/abuse.service.js';
 import { RateLimitService } from '../services/rate-limit.service.js';
 import { errorText } from '../utils/error.utils.js';
+import { logger } from '../config/logger.js';
 
 const rateLimitService = new RateLimitService();
 const abuseService = new AbuseService();
@@ -38,7 +39,7 @@ export const rateLimit = async (
       if (!result.allowed) {
         abuseService
           .reportRejection({ id, userId: apiKey.userId, subject, limit })
-          .catch((error) => console.error('Aviso de abuso:', error));
+          .catch((error) => logger.error({ err: error }, 'Aviso de abuso'));
         res.set('Retry-After', String(result.retryAfter));
         res.status(429).json({
           error: `Superaste el límite de ${limit} pedidos por minuto de ${owner}`,
@@ -49,7 +50,7 @@ export const rateLimit = async (
     }
   } catch (error) {
     // Redis no responde: dejamos pasar. Los créditos siguen limitando el gasto.
-    console.error('Rate limit desactivado:', errorText(error));
+    logger.warn({ err: error }, 'Rate limit desactivado')
   }
 
   next();

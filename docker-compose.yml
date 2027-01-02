@@ -22,6 +22,15 @@ services:
     ports:
       - "1025:1025" # recibe los mails (SMTP)
       - "8025:8025" # página para verlos
+  lgtm:
+    image: grafana/otel-lgtm:0.44.0 # Loki, Grafana, Tempo, Prometheus y el recolector
+    container_name: gateway_lgtm
+    ports:
+      - "127.0.0.1:3000:3000" # Grafana
+      - "127.0.0.1:4318:4318" # acá manda los datos el backend (OTLP por HTTP)
+    volumes:
+      - lgtm_data:/data
 
 volumes:
+  lgtm_data:
   mongo_data:

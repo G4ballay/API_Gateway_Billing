@@ -1,4 +1,5 @@
 import { USAGE_STUCK_AFTER_MS } from '../config/jobs.js';
+import { logger } from '../config/logger.js';
 import { Charge, UsageFilter } from '../domain/credit-usage.js';
 import { repositories } from '../factories/repository.factory.js';
 import { errorText } from '../utils/error.utils.js';
@@ -51,11 +52,11 @@ export class CreditService {
     for (const usage of stuck) {
       try {
         if (await this.refund(usage._id)) {
-          console.log(`Cobro ${usage._id} colgado: se reintegraron ${usage.credits} créditos`);
+          logger.warn({ usageId: usage._id, credits: usage.credits }, 'Cobro colgado: se reintegró')
         }
       } catch (error) {
         // Uno que falla no frena al resto: se reintenta en la próxima vuelta
-        console.error(`Limpieza del cobro ${usage._id}:`, errorText(error));
+        logger.error({ err: error, usageId: usage._id }, 'Error al limpiar el cobro');
       }
     }
   }

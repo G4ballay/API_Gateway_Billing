@@ -1,3 +1,4 @@
+import { logger } from '../config/logger.js';
 import { LOW_CREDITS } from '../config/notifications.js';
 import { Service } from '../domain/service.js';
 import { UpstreamError } from '../errors/domain.errors.js';
@@ -33,13 +34,13 @@ export class GatewayService {
         // Sin await: el cliente no espera por el aviso, y si falla recibe igual su respuesta
         this.notifications
           .notifyLowCredits(charge.userId)
-          .catch((error) => console.error('Aviso de pocos créditos:', error));
+          .catch((error) => logger.error({ err: error }, 'Aviso de pocos créditos'));
       }
       return response;
     } catch (error) {
       // El servicio falló: el cliente no paga por eso
       await this.credits.refund(charge.usageId);
-      console.error(`Gateway -> ${service.slug}:`, error);
+      logger.error({ err: error, service: service.slug }, 'El servicio falló')
       throw new UpstreamError('El servicio no respondió. No se cobraron créditos.');
     }
   }

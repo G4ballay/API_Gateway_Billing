@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { WebhookSignatureValidator } from 'mercadopago';
 import { WEBHOOK_SECRET } from '../config/payment.js';
+import { logger } from '../config/logger.js';
 
 const isSignedBy = (req: Request, dataId: string): boolean => {
   try {
@@ -21,7 +22,7 @@ export const verifyWebhook = (req: Request, res: Response, next: NextFunction): 
 
   // La documentación pide firmar el id en minúsculas, pero hay avisos firmados tal como llegan
   if (!orderId || !(isSignedBy(req, orderId) || isSignedBy(req, orderId.toLowerCase()))) {
-    console.warn('Aviso rechazado: la firma no coincide');
+    logger.warn('Aviso rechazado: la firma no coincide')
     res.status(401).json({ error: 'Firma inválida' });
     return;
   }

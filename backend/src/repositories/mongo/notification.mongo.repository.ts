@@ -1,3 +1,4 @@
+import { logger } from '../../config/logger.js';
 import { Notice, Notification } from '../../domain/notification.js';
 import { Page } from '../../domain/page.js';
 import { EmailStatus } from '../../enums/email-status.enum.js';
@@ -66,7 +67,7 @@ export class NotificationMongoRepository implements INotificationRepository {
     });
 
     stream.on('error', (error) => {
-      console.error('Avisos en vivo:', error.message);
+      logger.error({ err: error }, 'Avisos en vivo')
       stream.close().catch(() => {});
       setTimeout(() => this.onCreated(listener), RETRY_MS);
     });

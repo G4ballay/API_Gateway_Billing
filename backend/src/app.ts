@@ -6,6 +6,7 @@ import router from "./routes/index.js";
 import gatewayRoutes from "./routes/api/gateway.routes.js";
 import { errorHandler } from "./middlewares/error-handler.middleware.js";
 import { resourceNotFound } from "./middlewares/resource-not-found.middleware.js";
+import { requestLog } from "./middlewares/request-log.middleware.js";
 
 const app = express();
 
@@ -19,6 +20,7 @@ app.use(
     credentials: true,
   })
 ); 
+app.use(requestLog);
 
 app.use(globalIpLimit);
 

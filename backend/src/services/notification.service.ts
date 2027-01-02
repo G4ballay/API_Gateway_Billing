@@ -1,4 +1,5 @@
 import { EMAIL_MAX_ATTEMPTS } from '../config/email.js';
+import { logger } from '../config/logger.js';
 import { LOW_CREDITS } from '../config/notifications.js';
 import { Notice, Notification } from '../domain/notification.js';
 import { Service } from '../domain/service.js';
@@ -91,7 +92,7 @@ export class NotificationService {
       await this.emails.sendNotification(user.email, notification);
       await this.notifications.markEmailSent(_id);
     } catch (error) {
-      console.error(`Mail ${_id}, intento ${attempts}:`, errorText(error));
+      logger.error({ err: error, notificationId: _id, attempts }, 'No se pudo enviar el mail')
 
       if (attempts >= EMAIL_MAX_ATTEMPTS) await this.notifications.markEmailFailed(_id);
       else await this.notifications.retryEmailAt(_id, minutesFromNow(2 ** attempts)); // 2, 4, 8, 16 minutos

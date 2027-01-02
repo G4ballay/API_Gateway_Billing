@@ -1,3 +1,4 @@
+import { logger } from '../config/logger.js';
 import { orders, PAYMENT_TTL_MINUTES } from '../config/payment.js';
 import { Payment } from '../domain/payment.js';
 import { PaymentStatus } from '../enums/payment-status.enum.js';
@@ -49,7 +50,7 @@ export class PaymentService {
       // 3. El navegador va a la página de pago
       return { paymentId: payment._id, checkoutUrl: order.checkout_url };
     } catch (error) {
-      console.error('Mercado Pago:', errorText(error));
+      logger.error({ err: error, paymentId: payment._id }, 'Mercado Pago');
       throw new UpstreamError('No se pudo iniciar el pago. No se cobró nada.');
     }
   }
@@ -64,7 +65,7 @@ export class PaymentService {
         cardRejected = order?.status_detail === 'waiting_retry';
         payment = await this.payments.findMine(id, userId);
       } catch (error) {
-        console.error('No se pudo consultar el pago:', errorText(error));
+        logger.error({ err: error, paymentId: id }, 'No se pudo consultar el pago');
       }
     }
 
@@ -80,7 +81,7 @@ export class PaymentService {
     if (payment) {
       await this.sync(payment);
     } else {
-      console.log(`Aviso de una order desconocida: ${orderId}`);
+      logger.info({ orderId }, 'Aviso de una order desconocida');
     }
   }
 
@@ -109,7 +110,7 @@ export class PaymentService {
         await this.cleanupOne(payment);
       } catch (error) {
         // Uno que falla no frena al resto: se reintenta en la próxima vuelta
-        console.error(`Limpieza del pago ${payment._id}:`, errorText(error));
+        logger.error({ err: error, paymentId: payment._id }, 'Limpieza del pago');
       }
     }
   }
@@ -150,17 +151,17 @@ export class PaymentService {
 
     if (order.status === 'processed' && order.status_detail === 'accredited') {
       const credited = await this.approve(_id);
-      console.log(`Pago ${_id}: ${credited ? 'acreditado' : 'ya estaba acreditado'}`);
+      logger.info({ paymentId: _id, credited }, credited ? 'Pago acreditado' : 'El pago ya estaba acreditado');
     } else if (['failed', 'canceled', 'expired'].includes(order.status ?? '')) {
       const triedAndFailed = attempts.some((attempt) => attempt.status === 'failed');
       const failedByItself = order.status === 'failed' && order.status_detail !== 'expired';
       const result = triedAndFailed || failedByItself ? PaymentStatus.REJECTED : PaymentStatus.EXPIRED;
       await this.payments.close(_id, result);
-      console.log(`Pago ${_id}: ${result === PaymentStatus.REJECTED ? 'rechazado' : 'vencido'} (${detail})`);
+      logger.info({ paymentId: _id, result, detail }, 'Pago cerrado');
     } else {
       // Cualquier otro estado: sigue pendiente
       const tried = attempts.map((attempt) => `${attempt.status}/${attempt.status_detail}`);
-      console.log(`Pago ${_id}: pendiente (${detail})`, tried);
+      logger.info({ paymentId: _id, detail, tried }, 'Pago pendiente');
     }
 
     return order;

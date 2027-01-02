@@ -1,5 +1,6 @@
 import { ErrorRequestHandler } from 'express';
 import { DomainError } from '../errors/domain.errors.js';
+import { logger } from '../config/logger.js';
 
 // Express lo reconoce como manejador de errores porque recibe 4 parámetros
 export const errorHandler: ErrorRequestHandler = (error, _req, res, next) => {
@@ -20,6 +21,6 @@ export const errorHandler: ErrorRequestHandler = (error, _req, res, next) => {
   }
 
   // Inesperado: el detalle queda en la consola, no en la respuesta
-  console.error(error);
+  logger.error({ err: error }, 'Error inesperado')
   res.status(500).json({ error: 'Error interno del servidor' });
 };

@@ -3,6 +3,7 @@ import { matchedData } from 'express-validator';
 import { AuthService } from '../services/auth.service.js';
 import { PasswordService } from '../services/password.service.js';
 import { errorText } from '../utils/error.utils.js';
+import { logger } from '../config/logger.js';
 
 export class AuthController {
   constructor(
@@ -25,7 +26,7 @@ export class AuthController {
 
     // Sin await: si esperara, la demora del mail delataría qué emails tienen cuenta
     this.passwordService.requestReset(email).catch((error) => {
-      console.error('Contraseña olvidada:', errorText(error));
+      logger.error({ err: error }, 'Contraseña olvidada')
     });
 
     res.json({ message: 'Si hay una cuenta con ese email, te mandamos un link para elegir otra contraseña' });

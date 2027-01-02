@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { RateLimitService } from '../services/rate-limit.service.js';
 import { errorText } from '../utils/error.utils.js';
+import { logger } from '../config/logger.js';
 
 const rateLimitService = new RateLimitService();
 
@@ -20,7 +21,7 @@ const createIpLimit = (name: string, limit: number) => {
       }
     } catch (error) {
       // Redis no responde: dejamos pasar, igual que en rateLimit
-      console.error('Límite por IP desactivado:', errorText(error));
+      logger.warn({ err: error }, 'Límite por IP desactivado')
     }
 
     next();
