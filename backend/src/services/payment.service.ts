@@ -5,7 +5,6 @@ import { PaymentStatus } from '../enums/payment-status.enum.js';
 import { ConflictError, InvalidOperationError, NotFoundError, UpstreamError } from '../errors/domain.errors.js';
 import { buildOrder } from '../factories/order.factory.js';
 import { repositories } from '../factories/repository.factory.js';
-import { errorText } from '../utils/error.utils.js';
 
 export class PaymentService {
   constructor(

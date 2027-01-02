@@ -1,7 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { AbuseService } from '../services/abuse.service.js';
 import { RateLimitService } from '../services/rate-limit.service.js';
-import { errorText } from '../utils/error.utils.js';
 import { logger } from '../config/logger.js';
 
 const rateLimitService = new RateLimitService();

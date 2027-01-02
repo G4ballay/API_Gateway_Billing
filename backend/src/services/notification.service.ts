@@ -9,7 +9,6 @@ import { NoticeFactory } from '../factories/notice.factory.js';
 import { repositories } from '../factories/repository.factory.js';
 import { Transaction } from '../repositories/interfaces/transaction.interface.js';
 import { minutesFromNow } from '../utils/date.utils.js';
-import { errorText } from '../utils/error.utils.js';
 import { EmailService } from './email.service.js';
 
 // Puede repetirse cada hora, así que queda solo en la campanita

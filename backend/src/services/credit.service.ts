@@ -2,7 +2,6 @@ import { USAGE_STUCK_AFTER_MS } from '../config/jobs.js';
 import { logger } from '../config/logger.js';
 import { Charge, UsageFilter } from '../domain/credit-usage.js';
 import { repositories } from '../factories/repository.factory.js';
-import { errorText } from '../utils/error.utils.js';
 
 export class CreditService {
   constructor(

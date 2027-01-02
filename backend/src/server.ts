@@ -5,7 +5,6 @@ import { redis } from './config/redis.js';
 import { startJobs } from './jobs/index.js';
 import { startSocket } from './socket/index.js';
 import { connectDB } from './utils/database.utils.js';
-import { errorText } from './utils/error.utils.js';
 import { stopTelemetry } from './instrumentation.js';
 import { logger } from './config/logger.js';
 

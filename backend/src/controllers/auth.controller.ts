@@ -2,7 +2,6 @@ import { Request, Response } from 'express';
 import { matchedData } from 'express-validator';
 import { AuthService } from '../services/auth.service.js';
 import { PasswordService } from '../services/password.service.js';
-import { errorText } from '../utils/error.utils.js';
 import { logger } from '../config/logger.js';
 
 export class AuthController {
